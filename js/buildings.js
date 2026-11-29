@@ -536,6 +536,36 @@ function caveroom() {
   return { label: '洞窟の中', boxes: b, height: H + 1.2, footprint: null, spots: [] };
 }
 
+// 商店街（13日目〜）：金を元手に建てた、色ちがいのひさしの小さなお店の並び。正面は +z
+function shops() {
+  const b = [];
+  const SHOPS = [['#d9503f', '#f2c230'], ['#3f8fd6', '#ffffff'], ['#3f9a45', '#f4efe2'], ['#e8902a', '#5e3d24'], ['#9c5bc4', '#f2c230']];
+  const Wd = 6.4, D = 5, H = 3.2, gap = 1.2, N = SHOPS.length;
+  const x0 = -((Wd + gap) * N - gap) / 2 + Wd / 2;
+  SHOPS.forEach(([a, c], k) => {
+    const x = x0 + k * (Wd + gap);
+    b.push(box(x, 0.2, 0, Wd + 0.4, 0.4, D + 0.4, '#9a9ca3'));
+    b.push(box(x, 0.4 + H / 2, -0.4, Wd, H, D - 0.8, k % 2 ? '#f4e3c3' : '#e8d3ae'));
+    for (let j = 0; j < 6; j++) b.push(box(x - Wd / 2 + 0.55 + j * 1.06, H + 0.2, D / 2 + 0.2, 1.06, 0.18, 1.6, j % 2 ? c : a)); // ひさし
+    b.push(box(x, 1.1, D / 2 + 0.6, Wd - 1.0, 0.9, 1.0, WOOD)); // 売り台
+    for (let j = 0; j < 4; j++) b.push(box(x - 2.0 + j * 1.3, 1.7, D / 2 + 0.6, 0.6, 0.35, 0.6, ['#f2c230', '#86cc4e', '#d9503f', '#e8c39e'][(j + k) % 4])); // 品物
+    b.push(box(x, 0.4 + H + 0.35, -0.4, Wd + 0.3, 0.5, D - 0.4, '#7a4f2c'));
+    b.push(box(x, H + 1.25, D / 2 - 0.6, 3.0, 0.8, 0.15, '#5e3d24'), box(x, H + 1.25, D / 2 - 0.5, 2.4, 0.4, 0.1, a)); // 看板
+  });
+  // 通りの石だたみ
+  b.push(box(0, 0.05, D / 2 + 3.2, (Wd + gap) * N, 0.1, 3.4, '#b9ada0'));
+  return {
+    label: '商店街',
+    boxes: b,
+    height: H + 1.8,
+    footprint: { x0: -((Wd + gap) * N) / 2 - 0.4, x1: ((Wd + gap) * N) / 2 + 0.4, z0: -D / 2 - 0.4, z1: D / 2 + 1.2 },
+    spots: [
+      { x: -10, z: D / 2 + 3.4, fx: 0, fz: 0, jobs: ['料理人', '農家', '島民'], label: '商店街', spread: 2 },
+      { x: 10, z: D / 2 + 3.4, fx: 0, fz: 0, jobs: ['漁師', '大工', '探検家'], label: '商店街', spread: 2 },
+    ],
+  };
+}
+
 // ステージ（8日目〜）：木の野外ステージ。手前の左右に火の台（かがり火）。舞台の上で15分ごとに出し物（show.js）
 function stage() {
   const b = [];
@@ -563,8 +593,8 @@ function stage() {
   };
 }
 
-export const BUILDING_TYPES = { hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom };
-export const BUILDING_LABELS = { hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中' };
+export const BUILDING_TYPES = { hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom, shops };
+export const BUILDING_LABELS = { hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中', shops: '商店街' };
 
 // 広場のたき火（建物データではなく、島に最初からある）
 export function campfireBoxes() {
