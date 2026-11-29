@@ -12487,6 +12487,15 @@
    "color": "#58b04a",
    "joinedDay": 13,
    "since": "2026-11-29"
+  },
+  {
+   "id": "igmpw2026",
+   "name": "igmpw",
+   "job": "探検家",
+   "home": "beach",
+   "color": "#8a63d2",
+   "joinedDay": 13,
+   "since": "2026-11-25"
   }
  ],
  "updatedAt": "2026-11-29"
