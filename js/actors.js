@@ -13,6 +13,8 @@ import { driftPose } from './drift.js';
 import { beastPose, BEAST_BOXES } from './beast.js';
 import { showAt } from './show.js';
 import { SHEEP_BOXES, sheepPose } from './sheep.js';
+// 海の向こうの島（13日目〜）：灯台（256, 90）から、日がのぼる方角（北東）へ約2200
+export const FAR_ISLAND = { x: 1890, z: -1380 };
 
 const SPRITE_H = 3.9; // スプライト1コマの高さ（ワールド単位）
 const SPRITE_W = (SPRITE_H * FRAME_W) / FRAME_H;
@@ -375,13 +377,18 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
 
   // ---- 海の向こうの島影（13日目〜）：灯台のむこう、日がのぼる方角の水平線に、うっすら ----
   if (farIsland) {
+    // いまの島（約770四方）と同じかそれ以上の大きな島。遠くにあるので、霧でうっすら見える
     const g = new THREE.Group();
-    const m = (c) => new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: 0.55 });
+    const m = (c) => new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: 0.8 });
     const unit = new THREE.BoxGeometry(1, 1, 1);
-    for (const [x, y, z, w, h, d, c] of [[0, 2, 0, 140, 6, 70, '#8aa6b8'], [-20, 9, -6, 70, 12, 40, '#7d9aae'], [24, 7, 4, 50, 9, 32, '#86a3b6'], [-30, 16, -10, 22, 10, 18, '#6f8ca2']]) {
-      const b = new THREE.Mesh(unit, m(c)); b.position.set(x, y, z); b.scale.set(w, h, d); g.add(b);
+    for (const [x, y, z, w, h, d, c] of [
+      [0, 3, 0, 1100, 8, 760, '#b9b08f'], [-40, 14, -20, 960, 22, 640, '#7f9e86'], [-120, 34, -60, 560, 36, 420, '#6f8f7c'],
+      [180, 28, 80, 380, 30, 300, '#76957f'], [-200, 70, -110, 240, 70, 220, '#64817a'], [-230, 115, -130, 110, 50, 100, '#5b7672'],
+      [260, 50, -160, 200, 34, 180, '#6c8a7b'],
+    ]) {
+      const bx = new THREE.Mesh(unit, m(c)); bx.position.set(x, y, z); bx.scale.set(w, h, d); g.add(bx);
     }
-    g.position.set(820, 0, -420);
+    g.position.set(FAR_ISLAND.x, 0, FAR_ISLAND.z);
     g.rotation.y = 0.5;
     scene.add(g);
   }
