@@ -153,7 +153,7 @@ stars = [x for x in [
 ROWS = [{'key': k, 'label': OPTS0[k], 'count': TALLY[k]} for k in OPTS0]
 GOALS = [{'at': 600, 'label': '畑が一晩で実る'}, {'at': 750, 'label': '灯台が建つ'}, {'at': 1000, 'label': 'もこもこのひつじが流れ着く'},
          {'at': 1500, 'label': '空から、何かがやってくる'}, {'at': 2000, 'label': '夜の海に、何かが光る'}, {'at': 2500, 'label': '浜に、大きな何かが…'}, {'at': 3000, 'label': '島の運命が、変わる'}]
-LB = {'total': LIKES, 'max': 3000, 'goals': GOALS}
+LB = {'total': LIKES, 'max': 3000, 'goals': [g for g in GOALS if 1500 <= g['at'] <= 2500]}  # 動画のバーには、次の3つだけ（入りきらないので）
 OPTS = {'A': '大きな舟をつくって、みんなで渡る', 'B': '小舟で、探検隊だけ先に行く', 'C': 'のろしを上げて、向こうに合図する', 'D': '自由に提案'}
 overlay = {
     'banner': 'コメントで動く無人島　13日目',
