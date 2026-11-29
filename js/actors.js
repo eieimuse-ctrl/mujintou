@@ -168,7 +168,7 @@ function pixelTexture(canvas) {
 }
 
 // drifters: 漂流者（data.js の正規化済み）、drifts: その場所と揺れ方（drift.js の layoutDrifters。drifters と同じ並び）
-export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, stages = [], day = 1 }) {
+export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, farIsland = false, stages = [], day = 1 }) {
   let featured = null; // 鑑賞モード：舞台の出演者は名札を必ず出す
   let labelsOn = true; // 名札の表示（ボタンで消せる。消していても、選んだ人の名札は出す）
   const bubbleTex = {};
@@ -372,6 +372,19 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     }
     return { b, sp, mural, x: b.x + Math.sin(r) * 3.5, z: b.z + Math.cos(r) * 3.5, y: (b.y || 0) + 1.9, screen: null };
   });
+
+  // ---- 海の向こうの島影（13日目〜）：灯台のむこう、日がのぼる方角の水平線に、うっすら ----
+  if (farIsland) {
+    const g = new THREE.Group();
+    const m = (c) => new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: 0.55 });
+    const unit = new THREE.BoxGeometry(1, 1, 1);
+    for (const [x, y, z, w, h, d, c] of [[0, 2, 0, 140, 6, 70, '#8aa6b8'], [-20, 9, -6, 70, 12, 40, '#7d9aae'], [24, 7, 4, 50, 9, 32, '#86a3b6'], [-30, 16, -10, 22, 10, 18, '#6f8ca2']]) {
+      const b = new THREE.Mesh(unit, m(c)); b.position.set(x, y, z); b.scale.set(w, h, d); g.add(b);
+    }
+    g.position.set(820, 0, -420);
+    g.rotation.y = 0.5;
+    scene.add(g);
+  }
 
   // ---- もこもこのひつじ（ボクセル）：群れで草を食べる。タップで説明 ----
   const flock = [];

@@ -202,8 +202,8 @@ export function normalizeData(stateRaw, rosterRaw, driftRaw = null) {
   const likes = lk && Number.isFinite(num(lk.total))
     ? {
         total: Math.max(0, Math.round(num(lk.total))),
-        max: Number.isFinite(num(lk.max)) && num(lk.max) > 0 ? num(lk.max) : 1000,
-        goals: (Array.isArray(lk.goals) && lk.goals.length ? lk.goals : [{ at: 600, label: '畑が一晩で実る' }, { at: 750, label: '灯台が建つ' }, { at: 1000, label: 'もこもこのひつじが流れ着く' }])
+        max: Number.isFinite(num(lk.max)) && num(lk.max) > 0 ? num(lk.max) : 3000,
+        goals: (Array.isArray(lk.goals) && lk.goals.length ? lk.goals : [{ at: 600, label: '畑が一晩で実る' }, { at: 750, label: '灯台が建つ' }, { at: 1000, label: 'もこもこのひつじが流れ着く' }, { at: 1500, label: '空から、何かがやってくる' }, { at: 2000, label: '夜の海に、何かが光る' }, { at: 2500, label: '浜に、大きな何かが…' }, { at: 3000, label: '島の運命が、変わる' }])
           .filter((g) => g && Number.isFinite(num(g.at))).map((g) => ({ at: num(g.at), label: str(g.label, 'ごほうび') })).sort((a, b) => a.at - b.at),
       }
     : null;

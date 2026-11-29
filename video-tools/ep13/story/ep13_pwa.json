@@ -1,0 +1,54 @@
+{
+ "day": 13,
+ "roster": "../input/islanders.json",
+ "today": [
+  {
+   "id": "moti_sukonbu",
+   "spot": "plaza",
+   "anim": "work",
+   "text": "商店街のパン屋で、お店に立っている",
+   "tool": "ladle"
+  },
+  {
+   "id": "kota_chumuri",
+   "spot": "plaza",
+   "anim": "work",
+   "text": "商店街の八百屋で、お店に立っている",
+   "tool": "ladle"
+  },
+  {
+   "id": "airu0728000",
+   "spot": "plaza",
+   "anim": "work",
+   "text": "商店街の寿司屋で、お店に立っている",
+   "tool": "ladle"
+  },
+  {
+   "id": "yukito.1002",
+   "spot": "plaza",
+   "anim": "work",
+   "text": "商店街の野菜市場で、お店に立っている",
+   "tool": "ladle"
+  },
+  {
+   "id": "fukaimone2011.629",
+   "spot": "plaza",
+   "anim": "work",
+   "text": "商店街の武器屋で、お店に立っている",
+   "tool": "ladle"
+  },
+  {
+   "id": "mujintoudaitouryou",
+   "spot": "plaza",
+   "anim": "cheer",
+   "text": "自分の声でできた商店街を、うれしそうに歩いている"
+  },
+  {
+   "id": "guernica.0712",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "灯台の下から、海の向こうの島影をじっと見ている"
+  }
+ ],
+ "missing": {}
+}
