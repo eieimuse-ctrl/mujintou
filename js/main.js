@@ -40,6 +40,7 @@ const ui = createUI({
     ui.closeDetail(true);
     app?.orbit.overview();
   },
+  onTryOn: (index, items) => tryOn(index, items),
   onSound: (on, fromTap) => {
     if (!on) return sound.disable();
     if (fromTap) return sound.enable();
@@ -58,6 +59,41 @@ let labelsActors = null;
 let app = null; // 3D一式（生成に失敗しても一覧・年表・投票は使える）
 let selected = -1; // 選択中の島民
 let selectedDrifter = -1; // 選択中の漂流者
+
+// 着せかえの試着：自分の画面だけで、その島民に品物を持たせて1分歩かせる（ほかの人には見えない）
+let tryState = null;
+function endTry(silent = false) {
+  if (!tryState) return;
+  clearInterval(tryState.timer);
+  app?.actors.setTryOn(tryState.index, null);
+  tryState.pill.remove();
+  tryState = null;
+  if (!silent) ui.toast('試着をおわりました。島に出るのは、買ったあとの姿です', 3200);
+}
+function tryOn(index, items) {
+  if (!app) return;
+  endTry(true);
+  app.actors.setTryOn(index, items);
+  ui.closeDetail(true);
+  selected = index;
+  selectedDrifter = -1;
+  app.orbit.followTarget(() => app.actors.positionOf(index), 26);
+  syncViewShift();
+  let left = 60;
+  const time = document.createElement('b');
+  const back = document.createElement('button');
+  back.type = 'button';
+  back.textContent = 'もどす';
+  back.addEventListener('click', () => endTry());
+  const pill = document.createElement('div');
+  pill.id = 'try-pill';
+  pill.setAttribute('role', 'status');
+  pill.append('試着中（あなたの画面だけ）', time, back);
+  const show = () => { time.textContent = `0:${String(left).padStart(2, '0')}`; };
+  show();
+  document.getElementById('stage').append(pill);
+  tryState = { index, pill, timer: setInterval(() => { left -= 1; show(); if (left <= 0) endTry(); }, 1000) };
+}
 
 function selectIslander(index, opts = {}) {
   selected = index;
@@ -224,7 +260,7 @@ async function buildIsland({ state, islanders, drifters = [] }) {
   for (const k of roadCells) trailCells.add(k);
   const world = createWorld({ canvas, terrain, deco, buildings: built.list, hub, trailCells, torches });
   const stageB = built.list.find((b) => b.type === 'stage') || null;
-  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: torches, torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day });
+  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: torches, torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day, night: () => world.night() });
   sim.setShow(() => actors.showNow());
   actors.setLabels(labelsPref);
   labelsActors = actors;
@@ -338,6 +374,11 @@ async function buildIsland({ state, islanders, drifters = [] }) {
     if (hit && hit.kind === 'eyes') {
       if (hit.opened) return enterCave();
       ui.toast('洞窟の奥で、何かの目が光っている……', 4200);
+      return;
+    }
+    if (hit && hit.kind === 'pet') {
+      selectIslander(hit.index, { fromList: false });
+      ui.toast(`${islanders[hit.index].displayName}さんの${hit.label}`, 2600);
       return;
     }
     if (hit && hit.kind === 'sheep') {

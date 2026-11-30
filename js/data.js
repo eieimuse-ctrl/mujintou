@@ -4,6 +4,7 @@
 import { DEFAULT_ISLAND_NAME, DATA_URLS, DEMO_DATA_URLS, RTDB_BASE, BARRIERS, DEFAULT_BARRIER, supporterKey } from './config.js';
 import { DISTRICTS, DISTRICT_INDEX, DISTRICT_ALIASES, MAP_VERSION, HALF, V1_HALF } from './terrain.js';
 import { drifterColor } from './drift.js';
+import { normalizeItems } from './shop.js';
 
 async function fetchJson(url, { timeoutMs = 0 } = {}) {
   if (!timeoutMs) {
@@ -61,14 +62,27 @@ export async function loadData({ demo = false } = {}) {
       return optional ? fetchJson(localUrl).catch(() => null) : fetchJson(localUrl);
     }
   };
-  const [stateRaw, rosterRaw, driftRaw, supRaw] = await Promise.all([
+  const [stateRaw, rosterRaw, driftRaw, supRaw, itemsRaw] = await Promise.all([
     loadOne('state', urls.state, false),
     loadOne('islanders', urls.islanders, false),
     loadOne('drifters', urls.drifters, true),
     // 名札の飾り（supporters/<島民番号>）。読めなくても島はひらく（飾りなし）
     fetchJson(`${RTDB_BASE}/supporters.json`, { timeoutMs: 4000 }).catch(() => null),
+    // お店の品物（items/<島民番号>）。届かないときは同梱の data/items.json（動画の録画用。ふだんは無い）
+    fetchJson(`${RTDB_BASE}/items.json`, { timeoutMs: 4000 }).catch(() => fetchJson('./data/items.json').catch(() => null)),
   ]);
-  return markSupporters(normalizeData(stateRaw, rosterRaw, driftRaw), supRaw);
+  return markItems(markSupporters(normalizeData(stateRaw, rosterRaw, driftRaw), supRaw), itemsRaw);
+}
+
+// items/ に載っている島民に items: { hand, wear, pet } を付ける（見た目だけ。匿名の島民には付けない）
+export function markItems(data, raw) {
+  const ok = raw && typeof raw === 'object';
+  for (const p of data.islanders || []) {
+    const it = ok && !p.anonymous ? normalizeItems(raw[supporterKey(p.id)]) : null;
+    if (it) p.items = it;
+    else delete p.items;
+  }
+  return data;
 }
 
 // supporters/ に載っている島民に supporter: true を付ける（名札の飾りだけに使う。匿名の島民には付けない）

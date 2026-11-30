@@ -7,6 +7,9 @@ import { INSTAGRAM_URL, INSTAGRAM_HANDLE, RELATION_TYPES, DEFAULT_RELATION } fro
 import { iconCanvas, islanderPortrait, hydrateIcons } from './pixelart.js';
 import { rankIslanders } from './data.js';
 import { LANDING } from './terrain.js';
+import { openWardrobe, showcaseCanvas } from './wardrobe.js';
+import { SHOP_ORDER, itemLabel } from './shop.js';
+import { itemIcon } from './petart.js';
 
 // 子要素に null / undefined / false が来たら飛ばす。
 const present = (c) => c !== null && c !== undefined && c !== false;
@@ -59,7 +62,7 @@ const monthDay = (ymd) => {
   return m ? `${Number(m[1])}/${Number(m[2])}` : '';
 };
 
-export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onSheetChange, onRecenter, onLabels, onSound, now = () => Date.now() }) {
+export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onSheetChange, onRecenter, onLabels, onSound, onTryOn, now = () => Date.now() }) {
   const body = document.body;
   const panel = $('panel');
   const sheet = $('sheet');
@@ -300,7 +303,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
         { class: 'islander-row', type: 'button', 'aria-label': `${p.displayName}、${p.job}、在住${p.days}日、${e.rank}位。島で探す`, on: { click: () => onSelectIslander?.(e.index, { fromList: true }) } },
         [
           rank,
-          el('span', { class: 'portrait-wrap' }, portraitFor(p, e.index)),
+          petSlot(p, el('span', { class: 'portrait-wrap' }, portraitFor(p, e.index))),
           el('span', { class: 'who' }, [
             el('span', { class: 'who-name' }, [el('span', { class: p.supporter ? 'name-supporter' : '', text: p.displayName }), p.sample ? el('span', { class: 'tag tag-sample', text: 'サンプル' }) : null]),
             el('span', { class: 'who-sub', text: p.anonymous ? p.job : `@${p.id}・${p.job}` }),
@@ -478,6 +481,25 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   }
 
   // 名札を飾る（200円・見た目だけ）。匿名の島民とサンプルには出さない
+  // 一覧のアイコンに、ペットを小さく添える
+  function petSlot(p, wrap) {
+    if (!p.items?.pet) return wrap;
+    const ic = itemIcon('pet', p.items.pet.id, p.items.pet.v);
+    ic.className = 'pet-badge';
+    return el('span', { class: 'portrait-slot' }, [wrap, ic]);
+  }
+  // 持ち物（お店の品物）の一覧
+  const itemsText = (p) => SHOP_ORDER.filter((c) => p.items?.[c]).map((c) => itemLabel(c, p.items[c].id, p.items[c].v)).join('・');
+  // 着せかえの入口（試着はだれでも。買うのはその姿のまま）
+  function wardrobeBox(p, index) {
+    if (p.anonymous || p.sample) return null;
+    return el('button', { class: 'wd-open', type: 'button', on: { click: () => openWardrobe({ person: p, onTry: (items) => onTryOn?.(index, items) }) } }, [
+      el('span', { class: 'wd-open-icons', 'aria-hidden': 'true' }, [itemIcon('hand', 'balloon', 'red'), itemIcon('pet', 'cat', 'tora'), itemIcon('pet', 'dog', 'shiba')]),
+      el('span', { class: 'wd-open-main' }, [el('b', { text: '着せかえ・ペット' }), el('span', { text: p.items ? '持ち物を見る・ほかも試す' : '風船やネコを、試しにつけてみる' })]),
+      el('span', { class: 'wd-open-go', 'aria-hidden': 'true', text: '›' }),
+    ]);
+  }
+
   function nametagBox(p) {
     if (p.anonymous || p.sample) return null;
     if (p.supporter) return el('div', { class: 'nametag-box is-done' }, [el('p', { class: 'nametag-done', text: 'この島民の名札は、金色に飾られています' })]);
@@ -509,7 +531,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     fill(root, [
       detailHeader(el('span', { class: 'detail-kicker', text: '島民' })),
       el('div', { class: 'profile' }, [
-        el('span', { class: 'portrait-wrap portrait-big' }, portraitFor(p, index)),
+        p.items ? el('span', { class: 'portrait-wrap portrait-big portrait-show-wrap' }, showcaseCanvas(p)) : el('span', { class: 'portrait-wrap portrait-big' }, portraitFor(p, index)),
         el('div', { class: 'profile-main' }, [
           el('h3', {}, [el('span', { class: p.supporter ? 'name-supporter' : '', text: p.displayName }), p.sample ? el('span', { class: 'tag tag-sample', text: 'サンプル' }) : null]),
           p.anonymous ? null : el('p', { class: 'profile-id', text: `@${p.id}` }),
@@ -520,9 +542,11 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
         el('div', {}, [el('dt', { text: '在住' }), el('dd', {}, [el('b', { text: String(p.days) }), el('span', { text: '日' })])]),
         el('div', {}, [el('dt', { text: '仕事' }), el('dd', { text: p.job })]),
         p.torchNo ? el('div', {}, [el('dt', { text: '火の番' }), el('dd', {}, [el('span', { text: '森の道の' }), el('b', { text: String(p.torchNo) }), el('span', { text: '本目' })])]) : null,
+        p.items ? el('div', { class: 'facts-items' }, [el('dt', { text: '持ち物' }), el('dd', { text: itemsText(p) })]) : null,
       ]),
       p.since ? el('p', { class: 'since', text: `在住の起点：${p.since.replaceAll('-', '/')}` }) : null,
       hasStage() && nextShowOf(islanders, state.day, index, now(), 24) ? el('p', { class: 'stage-next', text: `🎤 ${stageNote(nextShowOf(islanders, state.day, index, now(), 24))}` }) : null,
+      wardrobeBox(p, index),
       nametagBox(p),
       el('h4', { class: 'section-title', text: '関係' }),
       rels.length

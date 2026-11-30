@@ -4,9 +4,11 @@
 // 漂流者（drift.js）も同じスプライトで、沖の海に腰から下を沈めて描く（名前ラベルの出し方と上限は島民と共通）。
 
 import { BUILDING_TYPES } from './buildings.js';
-import { addFarIsland, FAR_LANDING } from './farisland.js';
+import { addFarIsland, FAR_LANDING, FAR_CENTER } from './farisland.js';
 import * as THREE from '../lib/three.module.js';
-import { islanderAtlas, bubbleCanvas, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, BUBBLE_W, BUBBLE_H } from './pixelart.js';
+import { islanderAtlas, islanderLook, bubbleCanvas, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, BUBBLE_W, BUBBLE_H } from './pixelart.js';
+import { handAtlas, lanternOffset, OVER_H, PHASES, petAtlas, PET_W, PET_H, PET_FR, PET_COUNT, PARROT_FEET, LANTERN } from './petart.js';
+import { itemLabel } from './shop.js';
 import { hashStr } from './rng.js';
 import { MAX_LABELS } from './config.js';
 import { nameLabelLook } from './zoom.js';
@@ -162,6 +164,22 @@ function questionCanvas() {
   return c;
 }
 
+// 白い光のにじみ（色は material.color でつける。ランタンの灯り）
+function whiteGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.22, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 function pixelTexture(canvas) {
   const t = new THREE.CanvasTexture(canvas);
   t.magFilter = THREE.NearestFilter;
@@ -172,7 +190,7 @@ function pixelTexture(canvas) {
 }
 
 // drifters: 漂流者（data.js の正規化済み）、drifts: その場所と揺れ方（drift.js の layoutDrifters。drifters と同じ並び）
-export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, farIsland = false, stages = [], day = 1 }) {
+export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, farIsland = false, stages = [], day = 1, night = null }) {
   let featured = null; // 鑑賞モード：舞台の出演者は名札を必ず出す
   let labelsOn = true; // 名札の表示（ボタンで消せる。消していても、選んだ人の名札は出す）
   const bubbleTex = {};
@@ -228,6 +246,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       speechText: '',
       line: '',
       seed: hashStr(String(person.id)),
+      short: islanderLook(person).short,
       pos: new THREE.Vector3(),
       y: null,
       facing: 1,
@@ -239,6 +258,68 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       labelOpacity: -1,
     };
   });
+
+  // ---- お店の品物（見た目だけ）：手に持つ物・小道具・ペット（shop.js / petart.js） ----------------
+  // items は { hand, wear, pet }。undefined なら本人の持ち物（person.items）に戻す。試着（setTryOn）は自分の画面だけ
+  const whiteGlow = whiteGlowTexture();
+  function applyItems(a, items) {
+    const p = items === undefined ? a.person : { ...a.person, items };
+    const it = p.items || null;
+    const wearKey = it?.wear ? `${it.wear.id}:${it.wear.v}` : '';
+    if (wearKey !== (a.wearKey || '')) {
+      a.atlas = islanderAtlas(p);
+      a.tex.image = a.atlas;
+      a.tex.needsUpdate = true;
+      a.wearKey = wearKey;
+    }
+    const handKey = it?.hand ? `${it.hand.id}:${it.hand.v}` : '';
+    if (handKey !== (a.handKey || '')) {
+      if (a.over) { scene.remove(a.over.sp); a.over.tex.dispose(); a.over.sp.material.dispose(); a.over = null; }
+      if (a.glow) { scene.remove(a.glow); a.glow.material.dispose(); a.glow = null; }
+      if (it?.hand) {
+        const tex = pixelTexture(handAtlas({ short: a.short }, it.hand));
+        tex.repeat.set(1 / (FRAME_COUNT * PHASES), 0.5);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.5, transparent: false }));
+        sp.center.set(0.5, 1 / OVER_H);
+        sp.renderOrder = 2;
+        sp.visible = false;
+        scene.add(sp);
+        a.over = { sp, tex, id: it.hand.id, v: it.hand.v };
+        if (it.hand.id === 'lantern') {
+          const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: whiteGlow, color: (LANTERN[it.hand.v] || LANTERN.amber).glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+          g.renderOrder = 4;
+          g.visible = false;
+          scene.add(g);
+          a.glow = g;
+        }
+      }
+      a.handKey = handKey;
+    }
+    const petKey = it?.pet ? `${it.pet.id}:${it.pet.v}` : '';
+    if (petKey !== (a.petKey || '')) {
+      if (a.pet) { scene.remove(a.pet.sp, a.pet.sh); a.pet.tex.dispose(); a.pet.sp.material.dispose(); a.pet = null; }
+      if (it?.pet) {
+        const tex = pixelTexture(petAtlas(it.pet.id, it.pet.v));
+        tex.repeat.set(1 / PET_COUNT, 0.5);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, alphaTest: 0.5, transparent: false }));
+        sp.center.set(0.5, 1 / PET_H);
+        sp.renderOrder = 1;
+        sp.visible = false;
+        const sh = new THREE.Mesh(shadowGeo, shadowMat);
+        sh.renderOrder = 3;
+        sh.visible = false;
+        scene.add(sp, sh);
+        a.pet = { sp, sh, tex, kind: it.pet.id, v: it.pet.v, label: itemLabel('pet', it.pet.id, it.pet.v), x: 0, z: 0, init: false, idle: 0, facing: 1, screen: { visible: false, x: 0, y: 0, r: 0 } };
+      }
+      a.petKey = petKey;
+    }
+  }
+  for (const a of actors) if (a.person.items) applyItems(a, undefined);
+  function hideItems(a) {
+    if (a.over) a.over.sp.visible = false;
+    if (a.glow) a.glow.visible = false;
+    if (a.pet) { a.pet.sp.visible = a.pet.sh.visible = false; a.pet.screen.visible = false; }
+  }
 
   // ---- 漂流者：沖の海にただよう（腰から下は水の中。まわりに白い波紋） ----------------
   const rippleGeo = new THREE.RingGeometry(1.15, 1.55, 20);
@@ -539,6 +620,123 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   const right = new THREE.Vector3();
   const v = new THREE.Vector3();
   const order = [];
+  const toCam = new THREE.Vector3();
+
+  // ペットが立つ地面（向こうの島の上なら、その島の高さ。飼い主と大きくちがうときは飼い主の高さ）
+  function petGround(x, z, ownerY) {
+    const gy = far && Math.abs(x - FAR_CENTER.x) < 420 && Math.abs(z - FAR_CENTER.z) < 420 ? Math.max(0.45, far.heightAt(x, z)) : groundAt(x, z);
+    return Math.abs(gy - ownerY) < 3 ? gy : ownerY;
+  }
+
+  // 手に持つ物（上乗せスプライト）とランタンの灯り、ペット
+  function updateItems(a, s, frame, k, busyHands, t, dt, camera, viewport, pxPerUnit) {
+    const pxW = (SPRITE_H / FRAME_H) * k; // 1ドットの大きさ（ワールド）
+    const visible = a.sprite.visible && a.y > -50;
+    toCam.subVectors(camera.position, a.sprite.position).normalize();
+    if (a.over) {
+      const show = visible && s.anim !== 'sleep' && !busyHands;
+      a.over.sp.visible = show;
+      if (show) {
+        const walking = s.anim === 'walk' || s.anim === 'run';
+        const ph = a.over.id === 'pinwheel' ? Math.floor(t * (walking ? 16 : 6)) % PHASES : a.over.id === 'balloon' ? Math.floor(t * 2.2 + (a.seed % 5)) % PHASES : 0;
+        a.over.tex.offset.set((frame * PHASES + ph) / (FRAME_COUNT * PHASES), a.facing > 0 ? 0.5 : 0);
+        a.over.sp.position.copy(a.sprite.position).addScaledVector(toCam, 0.12 * k);
+        a.over.sp.scale.set(SPRITE_W * k, (SPRITE_H * k * OVER_H) / FRAME_H, 1);
+      }
+      if (a.glow) {
+        const nl = night ? night() : 0;
+        const off = show && nl > 0.04 ? lanternOffset(frame, a.short) : null;
+        a.glow.visible = !!off;
+        if (off) {
+          const G = 5.4 * k * (1 + 0.07 * Math.sin(t * 11 + a.seed) + 0.04 * Math.sin(t * 23));
+          a.glow.position.copy(a.sprite.position).addScaledVector(toCam, 0.3 * k);
+          a.glow.center.set(0.5 - (off.x * a.facing * pxW) / G, 0.5 - (off.y * pxW) / G);
+          a.glow.scale.set(G, G, 1);
+          a.glow.material.opacity = Math.min(1, nl * 0.95) * Math.min(1, 2.4 / k); // 引いたときは控えめに（島じゅうが光の玉にならないように）
+        }
+      }
+    }
+    if (a.pet) updatePet(a, a.pet, s, frame, k, pxW, visible, t, dt, camera, viewport, pxPerUnit);
+  }
+
+  function updatePet(a, P, s, frame, k, pxW, visible, t, dt, camera, viewport, pxPerUnit) {
+    P.sp.visible = visible;
+    P.sh.visible = visible && P.kind !== 'parrot';
+    P.screen.visible = false;
+    if (!visible) return;
+    const ph = t + (a.seed % 1000) / 300;
+    if (P.kind === 'parrot') {
+      // 肩にとまる。ときどき頭の上をひとまわり飛ぶ
+      const cyc = 16 + (a.seed % 9);
+      const tc = (t + (a.seed % 13)) % cyc;
+      let f;
+      if (tc < 2.8 && s.anim !== 'sleep') {
+        const th = (tc / 2.8) * Math.PI * 2 + (a.seed % 6);
+        const r = 1.8 * k;
+        const sd = -Math.sin(th) * right.x + Math.cos(th) * right.z;
+        P.facing = sd > 0 ? 1 : -1;
+        f = Math.floor(t * 12) % 2 ? PET_FR.spA : PET_FR.spB;
+        P.sp.center.set(0.5, 0.5);
+        P.sp.position.set(s.x + Math.cos(th) * r, a.y + (SPRITE_H * 0.95 + 0.35 * Math.sin(th * 2)) * k, s.z + Math.sin(th) * r);
+      } else {
+        P.facing = a.facing;
+        const flap = (s.anim === 'cheer' && Math.floor(ph * 6) % 2 === 0) || ph % 5 < 0.35;
+        f = flap ? (Math.floor(t * 12) % 2 ? PET_FR.spA : PET_FR.spB) : PET_FR.idle;
+        const oy = 12 - (a.short ? 1 : 0) - (frame === FRAMES.sit ? 3 : 0); // 肩の高さ（ドット）
+        const ox = -2.5 * a.facing; // 背中がわの肩
+        P.sp.center.set(0.5 - ox / PET_W, (PET_H - PARROT_FEET) / PET_H - oy / PET_H);
+        P.sp.position.copy(a.sprite.position).addScaledVector(toCam, 0.25 * k);
+      }
+      P.sp.scale.set(PET_W * pxW, PET_H * pxW, 1);
+      P.tex.offset.set(f / PET_COUNT, P.facing > 0 ? 0.5 : 0);
+      return;
+    }
+    // 地面を歩くペット：飼い主の少しうしろ、横にずれた所へついていく
+    const L = Math.hypot(s.dx, s.dz) || 1, fx = s.dx / L, fz = s.dz / L;
+    const side = a.seed % 2 ? 1 : -1;
+    const tx = s.x - fx * 2.0 * k - fz * 1.2 * k * side;
+    const tz = s.z - fz * 2.0 * k + fx * 1.2 * k * side;
+    let ex = tx - P.x, ez = tz - P.z, d = Math.hypot(ex, ez);
+    if (!P.init || d > 30 * k) { P.x = tx; P.z = tz; P.init = true; ex = ez = d = 0; }
+    const moving = d > 0.45 * k;
+    if (moving) {
+      const step = Math.min(d, Math.max(6 * k, d * 3.2) * dt);
+      P.x += (ex / d) * step;
+      P.z += (ez / d) * step;
+      P.idle = 0;
+    } else P.idle += dt;
+    const dirx = moving ? ex : s.x - P.x, dirz = moving ? ez : s.z - P.z;
+    const sd = dirx * right.x + dirz * right.z;
+    if (Math.abs(sd) > 0.05 * Math.hypot(dirx, dirz)) P.facing = sd > 0 ? 1 : -1;
+    let f = PET_FR.idle, lift = 0;
+    if (moving) f = Math.floor(ph * (P.kind === 'crab' ? 12 : 9)) % 2 ? PET_FR.walkA : PET_FR.walkB;
+    else if (P.kind === 'cat') {
+      if (s.anim === 'sleep' || P.idle > 9) f = PET_FR.spA;
+      else if (P.idle > 1.6) f = P.idle % 7 > 5.8 ? PET_FR.spB : PET_FR.sit;
+    } else if (P.kind === 'dog') {
+      if (s.anim === 'cheer' || s.anim === 'shock') { f = PET_FR.walkA; lift = Math.abs(Math.sin(ph * 7)) * 0.8; }
+      else if (P.idle > 6 && P.idle % 14 > 8) f = PET_FR.sit;
+      else f = Math.floor(ph * 7) % 2 ? PET_FR.spA : PET_FR.spB; // しっぽをふる
+    } else if (P.kind === 'goat') {
+      const c = ph % 4.2;
+      if (c < 0.5) { f = PET_FR.spA; lift = Math.sin((c / 0.5) * Math.PI) * 1.2; }
+      else if (ph % 9 > 6) f = PET_FR.spB; // 草を食べる
+    } else if (P.kind === 'crab') {
+      f = ph % 11 > 9 ? PET_FR.spB : Math.floor(ph * 2) % 2 ? PET_FR.spA : PET_FR.idle;
+    }
+    const y = petGround(P.x, P.z, a.y);
+    P.sp.center.set(0.5, 1 / PET_H);
+    P.sp.position.set(P.x, y + lift * k, P.z);
+    P.sp.scale.set(PET_W * pxW, PET_H * pxW, 1);
+    P.tex.offset.set(f / PET_COUNT, P.facing > 0 ? 0.5 : 0);
+    P.sh.position.set(P.x, y + 0.06, P.z);
+    P.sh.scale.setScalar(0.6 * k);
+    v.set(P.x, y + PET_H * pxW * 0.45, P.z).project(camera);
+    P.screen.visible = v.z > -1 && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1;
+    P.screen.x = (v.x * 0.5 + 0.5) * viewport.w;
+    P.screen.y = (-v.y * 0.5 + 0.5) * viewport.h;
+    P.screen.r = Math.max(14, PET_H * pxW * pxPerUnit * 0.6);
+  }
 
   // viewport: { w, h }（CSSピクセル）、zoomDist: カメラから注視点までの距離（ラベルの段階表示に使う）
   // selected: 選択中の島民の番号、selectedDrifter: 選択中の漂流者の番号（どちらも無ければ -1）
@@ -567,6 +765,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
         // 姿は消して、選んだときのカメラは森の奥の「？」へ
         const m = a.person.missing;
         a.sprite.visible = a.shadow.visible = a.bubble.visible = false;
+        hideItems(a);
         a.pos.set(m.x, groundAt(m.x, m.z) + 9, m.z); // カメラは「？」の少し下を見る
         a.screen.visible = false;
         a.line = '';
@@ -676,6 +875,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
         const fl = 1 + 0.08 * Math.sin(t * 13 + a.seed);
         ts.scale.set(0.55 * k, 1.9 * k * fl, 1);
       }
+      if (a.over || a.pet) updateItems(a, s, frame, k, holdTorch || holdGuitar, t, dt, camera, viewport, pxPerUnit);
 
       // セリフ（'line'）は DOM の吹き出しで、名前ラベルの上に出す。それ以外はアイコンのスプライト。
       const quiet = featured && featured.size && !featured.has(a.index); // 鑑賞中は客席の吹き出しを消す
@@ -896,6 +1096,13 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
         best = a;
       }
     }
+    // ペット：飼い主より近くをタップしたら、ペットとして返す（飼い主が開く）
+    for (const a of actors) {
+      const P = a.pet;
+      if (!P || !P.screen.visible) continue;
+      const d = Math.hypot(P.screen.x - x, P.screen.y - y);
+      if (d <= P.screen.r + 6 && d < bestD) return { kind: 'pet', index: a.index, label: P.label };
+    }
     if (best) return { kind: best.drifter ? 'drifter' : 'islander', index: best.index };
     // 森の奥の「？」をタップ → 行方不明の人を開く（動画では名前を出さず、ここで明かす）
     for (const mk of missingMarks) {
@@ -926,6 +1133,8 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   }
 
   return {
+    // 試着：自分の画面だけで、その島民に品物を持たせる（null で本人の持ち物に戻す）
+    setTryOn: (i, items) => { const a = actors[i]; if (a) applyItems(a, items ? items : undefined); },
     far, // 海の向こうの島（14日目〜）
     setLabels: (on) => { labelsOn = !!on; },
     setFeatured: (list) => { featured = list ? new Set(list) : null; },
