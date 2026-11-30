@@ -1730,3 +1730,4 @@ body[data-mode='cave'] #hud, body[data-mode='cave'] #panel, body[data-mode='cave
 }
 #try-pill b { font-variant-numeric: tabular-nums; }
 #try-pill button { min-height: 34px; padding: 0 12px; font-weight: 800; color: #fff9e6; background: var(--ink); border: 0; border-radius: 999px; cursor: pointer; }
+.islander-list .list-more { height: 1px; margin: 0; padding: 0; list-style: none; }

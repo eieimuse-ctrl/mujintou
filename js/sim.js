@@ -381,6 +381,9 @@ export function createSim({ terrain, nav, pathfinder, islanders, buildings, hub 
   }
 
   // 遠出：前の場所の決まった位置 → 新しい場所の決まった位置。歩く速さどおりにかかる時間ぶん歩く。
+  // かかる時間は道のりの見つもり（まっすぐの距離 × 1.04。実際の道は中央値で1.03倍）で決め、
+  // 道そのものは、歩いているところを描くときに初めて計算する（島民が千人をこえても、ひらくときに全員ぶん計算しないため）。
+  const DETOUR = 1.04;
   const transitCache = new Map();
   function transit(i, e) {
     const key = e * 65536 + i;
@@ -390,24 +393,31 @@ export function createSim({ terrain, nav, pathfinder, islanders, buildings, hub 
     const to = homeEntry(i, e);
     const k0 = firstSlot(i, e);
     const delay = 2 + 10 * hash01(e, idHash[i], 46);
-    let path;
+    const straight = from.spot === to.spot
+      ? Math.hypot(to.x - from.x, to.z - from.z)
+      : Math.hypot(from.spot.ax - from.x, from.spot.az - from.z) + Math.hypot(to.spot.ax - from.spot.ax, to.spot.az - from.spot.az) + Math.hypot(to.x - to.spot.ax, to.z - to.spot.az);
+    // ふつうは歩く速さどおり。エポックの最後のスロットまでに着けないほど遠いときだけ急ぐ（この島では起きない）。
+    const maxTravel = (EPOCH - 1) * SIM.slotSeconds - delay - 8;
+    const travel = Math.min((straight * DETOUR) / SIM.walkSpeed, maxTravel);
+    const t0 = k0 * SLOT_MS + delay * 1000;
+    const t1 = t0 + travel * 1000;
+    tr = { from, to, path: null, delay, travel, t0, t1, k0, kArr: Math.floor(t1 / SLOT_MS) };
+    if (transitCache.size > Math.max(256, n * 6)) for (const kk of transitCache.keys()) if (Math.abs(Math.floor(kk / 65536) - e) > 2) transitCache.delete(kk);
+    transitCache.set(key, tr);
+    return tr;
+  }
+  function transitPath(tr) {
+    if (tr.path) return tr.path;
+    const { from, to } = tr;
     if (from.spot === to.spot) {
-      path = pathfinder.findPath({ x: from.x, z: from.z }, { x: to.x, z: to.z });
+      tr.path = pathfinder.findPath({ x: from.x, z: from.z }, { x: to.x, z: to.z });
     } else {
       const head = pathfinder.findPath({ x: from.x, z: from.z }, { x: from.spot.ax, z: from.spot.az });
       const mid = trunk(from.spot, to.spot);
       const tail = pathfinder.findPath({ x: to.spot.ax, z: to.spot.az }, { x: to.x, z: to.z });
-      path = pathfinder.smooth([...head.pts, ...mid.pts.slice(1), ...tail.pts.slice(1)]);
+      tr.path = pathfinder.smooth([...head.pts, ...mid.pts.slice(1), ...tail.pts.slice(1)]);
     }
-    // ふつうは歩く速さどおり。エポックの最後のスロットまでに着けないほど遠いときだけ急ぐ（この島では起きない）。
-    const maxTravel = (EPOCH - 1) * SIM.slotSeconds - delay - 8;
-    const travel = Math.min(path.len / SIM.walkSpeed, maxTravel);
-    const t0 = k0 * SLOT_MS + delay * 1000;
-    const t1 = t0 + travel * 1000;
-    tr = { from, to, path, delay, travel, t0, t1, k0, kArr: Math.floor(t1 / SLOT_MS) };
-    if (transitCache.size > Math.max(256, n * 6)) for (const kk of transitCache.keys()) if (Math.abs(Math.floor(kk / 65536) - e) > 2) transitCache.delete(kk);
-    transitCache.set(key, tr);
-    return tr;
+    return tr.path;
   }
 
   // スロット k の島民 i は、決まった位置にいる番か（遠出の途中〜着いたスロット、またはエポックの最後のスロット）
@@ -640,7 +650,8 @@ export function createSim({ terrain, nav, pathfinder, islanders, buildings, hub 
     if (tr && k <= tr.kArr) {
       // 遠出の途中（出発前のひと呼吸 → 歩く → 着いて、その場所での行動）
       if (tMs >= tr.t0 && tMs < tr.t1) {
-        const p = pathfinder.pointAt(tr.path, ((tMs - tr.t0) / (tr.t1 - tr.t0)) * tr.path.len);
+        const path = transitPath(tr);
+        const p = pathfinder.pointAt(path, ((tMs - tr.t0) / (tr.t1 - tr.t0)) * path.len);
         return { x: p.x, y: nav.yAt(p.x, p.z), z: p.z, dx: p.dx, dz: p.dz, anim: 'walk', bubble: null, line: '', kind: 'travel', phase: 'walk', place: tr.to.place, partner: -1, edge: undefined };
       }
       lingering = tMs < tr.t0;

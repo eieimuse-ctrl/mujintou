@@ -166,6 +166,8 @@ async function boot() {
   });
   ui.setLoading('');
   syncViewShift();
+  // 海の向こうの島は、島が見えてから少しあとに作る（ひらく時間を短くするため）
+  setTimeout(() => app?.actors.ensureFar?.(), 1500);
   if (params.has('who')) {
     // 島民でも漂流者でも、その人を選んだ状態で開く
     const who = params.get('who');
@@ -294,7 +296,7 @@ async function buildIsland({ state, islanders, drifters = [] }) {
   });
 
   // 島の切りかえ（14日目〜）：はじまりの島 ⇄ 海の向こうの島。「全体」もいま見ている島を映す
-  if (actors.far) {
+  if (actors.farEnabled) {
     const { FAR_CENTER } = await import('./farisland.js');
     orbit.addCenter({ x: FAR_CENTER.x, z: FAR_CENTER.z, r: 1.15 });
     const btn = document.getElementById('island-switch');
@@ -303,6 +305,7 @@ async function buildIsland({ state, islanders, drifters = [] }) {
     btn.hidden = false;
     show();
     btn.addEventListener('click', () => {
+      actors.ensureFar(); // まだ作っていなければ、ここで作る
       onFar = !onFar;
       orbit.setHome(onFar ? 1 : 0);
       ui.closeDetail(true);

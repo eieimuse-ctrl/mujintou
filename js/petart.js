@@ -1,7 +1,7 @@
 // お店の品物のドット絵：手に持つ物（風船・ランタン・風車）、ペット（ネコ・イヌ・子ヤギ・ヤドカリ・オウム）、お店のアイコン。
 // 島民のスプライト（pixelart.js の 18×24）と同じ1ドットの大きさで描く。
 
-import { makeCanvas, outlineRegion, INK, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, RING_PAL, GOGGLE_PAL, CROWN_PAL, ringColor } from './pixelart.js';
+import { makeCanvas, outlineRegion, pixelBuffer, INK, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, RING_PAL, GOGGLE_PAL, CROWN_PAL, ringColor } from './pixelart.js';
 
 // ---- 手に持つ物：島民のコマに重ねる「上乗せ」のスプライト ----------------------------
 // 上に OVER_EXTRA ドットの余白（風船が頭の上に浮かぶぶん）。下の 24 ドットは島民のコマとぴったり重なる。
@@ -117,8 +117,7 @@ function pinwheelPixels(put, v, hx, hy, ph, outlineOnly) {
 // 手に持つ物の上乗せアトラス：横 = コマ × ゆれ（PHASES）、縦 = 右向き・左向き
 export function handAtlas(look, hand) {
   const W = FRAME_W, H = OVER_H;
-  const c = makeCanvas(W * FRAME_COUNT * PHASES, H * 2);
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const B = pixelBuffer(W * FRAME_COUNT * PHASES, H * 2);
   for (let row = 0; row < 2; row++) {
     for (let f = 0; f < FRAME_COUNT; f++) {
       for (let ph = 0; ph < PHASES; ph++) {
@@ -127,8 +126,7 @@ export function handAtlas(look, hand) {
           const fx = row === 0 ? gx + 1 : 16 - gx;
           const fy = gy + 1 + OVER_EXTRA;
           if (fx < 0 || fx >= W || fy < 0 || fy >= H || !col) return;
-          ctx.fillStyle = col;
-          ctx.fillRect(ox + fx, oy + fy, 1, 1);
+          B.put(ox + fx, oy + fy, col);
         };
         const [hx, hy] = handOf(f, look?.short);
         let after = null;
@@ -142,12 +140,12 @@ export function handAtlas(look, hand) {
         } else if (hand.id === 'pinwheel') {
           if (!BUSY.has(f)) pinwheelPixels(put, hand.v, hx, hy, ph);
         }
-        outlineRegion(ctx, ox, oy, W, H);
+        B.outline(ox, oy, W, H);
         if (after) after();
       }
     }
   }
-  return c;
+  return B.toCanvas();
 }
 
 // ---- ペット ----------------------------------------------------------------
@@ -460,20 +458,19 @@ const petCache = new Map();
 export function petAtlas(kind, v) {
   const key = `${kind}:${v}`;
   if (petCache.has(key)) return petCache.get(key);
-  const c = makeCanvas(PET_W * PET_COUNT, PET_H * 2);
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const B = pixelBuffer(PET_W * PET_COUNT, PET_H * 2);
   for (let row = 0; row < 2; row++) {
     for (let f = 0; f < PET_COUNT; f++) {
       const ox = f * PET_W, oy = row * PET_H;
       const put = (x, y, col) => {
         if (!col || x < 0 || x > 13 || y < 0 || y > 11) return;
-        ctx.fillStyle = col;
-        ctx.fillRect(ox + 1 + (row === 0 ? x : 13 - x), oy + 1 + y, 1, 1);
+        B.put(ox + 1 + (row === 0 ? x : 13 - x), oy + 1 + y, col);
       };
       drawPet(put, kind, v, f);
-      outlineRegion(ctx, ox, oy, PET_W, PET_H);
+      B.outline(ox, oy, PET_W, PET_H);
     }
   }
+  const c = B.toCanvas();
   petCache.set(key, c);
   return c;
 }

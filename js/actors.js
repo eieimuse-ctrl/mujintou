@@ -460,8 +460,11 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
 
   // ---- 海の向こうの島影（13日目〜）：灯台のむこう、日がのぼる方角の水平線に、うっすら ----
   let far = null;
-  if (farIsland && day >= 14) {
-    // 14日目〜：探検隊が上陸した。いまの島と同じつくりの、大きな島（js/farisland.js）
+  const farEnabled = !!farIsland && day >= 14;
+  // 14日目〜：探検隊が上陸した、いまの島と同じつくりの大きな島（js/farisland.js）。
+  // 作るのに時間がかかるので、島をひらいたあと（ensureFar）に作る。動画の録画（?freeze）はすぐ作る
+  function ensureFar() {
+    if (far || !farEnabled) return far;
     far = addFarIsland(scene);
     // 探検隊の野営地（小舟・テント・焚き火・だれかの足あと）。上陸した浜に
     const L = FAR_LANDING, c = new THREE.Group();
@@ -487,6 +490,11 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     bg.position.set(L.x - L.dx * 16, 0.1, L.z - L.dz * 16);
     bg.rotation.y = Math.atan2(L.dx, L.dz);
     scene.add(bg);
+    return far;
+  }
+  if (farEnabled && typeof location !== 'undefined' && /[?&]freeze\b/.test(location.search)) ensureFar();
+  if (farEnabled) {
+    // （はじまりの島から見える島影は、ensureFar で本物の島になる）
   } else if (farIsland) {
     // 13日目：灯台のむこう、水平線にうっすら見える島影
     const g = new THREE.Group();
@@ -1135,7 +1143,9 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   return {
     // 試着：自分の画面だけで、その島民に品物を持たせる（null で本人の持ち物に戻す）
     setTryOn: (i, items) => { const a = actors[i]; if (a) applyItems(a, items ? items : undefined); },
-    far, // 海の向こうの島（14日目〜）
+    get far() { return far; }, // 海の向こうの島（14日目〜。ensureFar で作る）
+    farEnabled,
+    ensureFar,
     setLabels: (on) => { labelsOn = !!on; },
     setFeatured: (list) => { featured = list ? new Set(list) : null; },
     actors,
