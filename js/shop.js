@@ -42,9 +42,9 @@ export const SHOP = {
 
 // 品物の種類ごとの Stripe 購入リンク（オーナーが Stripe で作って入れる。空のあいだは「もうすぐ買えます」）
 export const SHOP_LINKS = {
-  hand: '',
-  wear: '',
-  pet: '',
+  hand: 'https://buy.stripe.com/bJe3cv3uf16RgL0ebmcQU01', // 持ち物 200円
+  wear: 'https://buy.stripe.com/00w4gz4yjeXH1Q6d7icQU02', // 小道具 300円
+  pet: 'https://buy.stripe.com/dRmdR97KveXHgL0gjucQU03', // ペット 500円
 };
 
 export const itemOf = (cat, id) => SHOP[cat]?.items?.[id] || null;

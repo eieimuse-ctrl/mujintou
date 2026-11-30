@@ -281,8 +281,9 @@ export function openWardrobe({ person, onTry }) {
       if (same(s, owned[c])) { lines.push(el('div', { class: 'wd-line is-owned' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: '✓ 持っている' })])); continue; }
       if (owned[c] && owned[c].id === s.id) { lines.push(el('div', { class: 'wd-line' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: '色・種類の変更は、InstagramのDMで（無料）' })])); continue; }
       const url = buyUrl(c, s.id, s.v, key);
+      const swap = owned[c] ? `買うと、いまの${itemOf(c, owned[c].id)?.name || ''}と入れかわります` : '';
       lines.push(el('div', { class: 'wd-line' }, [
-        el('span', { class: 'wd-line-name', text: label }),
+        el('span', { class: 'wd-line-main' }, [el('span', { class: 'wd-line-name', text: label }), swap ? el('span', { class: 'wd-line-sub', text: swap }) : null]),
         url
           ? el('a', { class: 'wd-buy', href: url, target: '_blank', rel: 'noopener', text: `買う ${SHOP[c].price}円` })
           : el('span', { class: 'wd-buy is-soon', text: `${SHOP[c].price}円・もうすぐ買えます` }),
