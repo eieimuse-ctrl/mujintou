@@ -295,7 +295,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
       return;
     }
     const up = q && hasStage() ? upcoming() : null; // 名前で探したとき：24時間以内の出演予定
-    for (const e of rows) {
+    const rowEl = (e) => {
       const p = e.p;
       const rank = el('span', { class: `rank rank-${Math.min(e.rank, 4)}` }, [e.rank <= 3 ? iconCanvas('crown', e.rank === 2 ? { C: '#c3c8d4', L: '#ffffff' } : e.rank === 3 ? { C: '#d08a4e', L: '#f3c9a0' } : undefined) : null, el('span', { text: `${e.rank}位` })]);
       const row = el(
@@ -312,9 +312,34 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
           el('span', { class: 'days' }, [el('b', { text: String(p.days) }), el('span', { text: '日' })]),
         ],
       );
-      listEl.append(el('li', {}, row));
-    }
+      return el('li', {}, row);
+    };
+    // 千人をこえるので、一覧は見えているぶんだけ作る（下までスクロールすると続きを足す）
+    const LIST_CHUNK = 40;
+    let shown = 0;
+    const more = el('li', { class: 'list-more', 'aria-hidden': 'true' });
+    listEl.append(more);
+    const near = () => more.isConnected && more.getBoundingClientRect().top < sheet.getBoundingClientRect().bottom + 900;
+    const addChunk = () => {
+      const frag = document.createDocumentFragment();
+      const end = Math.min(rows.length, shown + LIST_CHUNK);
+      for (; shown < end; shown++) frag.append(rowEl(rows[shown]));
+      more.before(frag);
+      if (shown >= rows.length) { listObserver?.disconnect(); listObserver = null; more.remove(); }
+    };
+    addChunk();
+    listObserver?.disconnect();
+    listObserver = null;
+    if (shown < rows.length && 'IntersectionObserver' in window) {
+      listObserver = new IntersectionObserver((entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        let guard = 0;
+        do addChunk(); while (shown < rows.length && near() && ++guard < 20);
+      }, { root: sheet, rootMargin: '0px 0px 900px 0px' });
+      listObserver.observe(more);
+    } else while (shown < rows.length) addChunk(); // 古い端末は全部
   }
+  let listObserver = null;
 
   searchInput.addEventListener('input', renderList);
   $('search-form').addEventListener('submit', (ev) => {

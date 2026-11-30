@@ -42,6 +42,77 @@ export function normalizeColor(value, fallback = '#4a90d9') {
   return fallback;
 }
 
+// ---- 速いドット描き（1点ずつ fillRect せず、配列に書いてから1回で canvas へ） ----
+// 島民は千人をこえるので、スプライトを作る時間がそのまま島をひらく時間になる。描く絵は fillRect と同じ。
+const rgbCache = new Map();
+let parseCtx = null;
+function rgbOf(col) {
+  let v = rgbCache.get(col);
+  if (v) return v;
+  const str = String(col);
+  const m6 = /^#([0-9a-f]{6})$/i.exec(str);
+  if (m6) {
+    const n = parseInt(m6[1], 16);
+    v = [n >> 16, (n >> 8) & 255, n & 255, 255];
+  } else {
+    parseCtx ||= makeCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+    parseCtx.clearRect(0, 0, 1, 1);
+    parseCtx.fillStyle = '#000000';
+    parseCtx.fillStyle = str;
+    parseCtx.fillRect(0, 0, 1, 1);
+    const d = parseCtx.getImageData(0, 0, 1, 1).data;
+    v = [d[0], d[1], d[2], d[3]];
+  }
+  rgbCache.set(col, v);
+  return v;
+}
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1;
+const u32Cache = new Map();
+function u32Of(col) {
+  let v = u32Cache.get(col);
+  if (v !== undefined) return v;
+  const [r, g, b, a] = rgbOf(col);
+  v = LITTLE ? ((a << 24) | (b << 16) | (g << 8) | r) >>> 0 : ((r << 24) | (g << 16) | (b << 8) | a) >>> 0;
+  u32Cache.set(col, v);
+  return v;
+}
+export function pixelBuffer(w, h) {
+  const data = new Uint8ClampedArray(w * h * 4);
+  const px = new Uint32Array(data.buffer); // 1マス＝1つの数（透明は 0）
+  let lastCol = null, lastVal = 0;
+  return {
+    w,
+    h,
+    data,
+    // col が null なら透明にする（clearRect と同じ）
+    put(x, y, col) {
+      if (x < 0 || y < 0 || x >= w || y >= h || col === undefined) return;
+      if (col === null) { px[y * w + x] = 0; return; }
+      if (col !== lastCol) { lastCol = col; lastVal = u32Of(col); }
+      px[y * w + x] = lastVal;
+    },
+    // ふちどり：枠（ox, oy, rw, rh）の中で、透明で、となりに色があるマスを塗る（outlineRegion と同じ）
+    outline(ox, oy, rw, rh, col = INK) {
+      const ink = u32Of(col);
+      const edge = [];
+      for (let y = 0; y < rh; y++) {
+        const row = (oy + y) * w + ox;
+        for (let x = 0; x < rw; x++) {
+          const i = row + x;
+          if (px[i] !== 0) continue;
+          if ((x > 0 && px[i - 1] !== 0) || (x < rw - 1 && px[i + 1] !== 0) || (y > 0 && px[i - w] !== 0) || (y < rh - 1 && px[i + w] !== 0)) edge.push(i);
+        }
+      }
+      for (let n = 0; n < edge.length; n++) px[edge[n]] = ink;
+    },
+    toCanvas() {
+      const c = makeCanvas(w, h);
+      if (w && h) c.getContext('2d').putImageData(new ImageData(data, w, h), 0, 0);
+      return c;
+    },
+  };
+}
+
 // ---- 地形・箱・海のテクスチャ ----------------------------------------------
 
 export const TILE = 8;
@@ -521,8 +592,7 @@ export function outlineRegion(ctx, ox, oy, w, h, color = INK) {
 // 横6コマ×縦2段（上段＝右向き、下段＝左向き）
 export function islanderAtlas(person) {
   const look = islanderLook(person);
-  const c = makeCanvas(FRAME_W * FRAME_COUNT, FRAME_H * 2);
-  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const B = pixelBuffer(FRAME_W * FRAME_COUNT, FRAME_H * 2);
   for (let row = 0; row < 2; row++) {
     for (let f = 0; f < FRAME_COUNT; f++) {
       const ox = f * FRAME_W;
@@ -530,23 +600,28 @@ export function islanderAtlas(person) {
       const px = (x, y, color) => {
         const gx = row === 0 ? x : 15 - x;
         if (gx < 0 || gx > 15 || y < 0 || y > 21) return;
-        if (color === null) ctx.clearRect(ox + 1 + gx, oy + 1 + y, 1, 1);
-        else {
-          ctx.fillStyle = color;
-          ctx.fillRect(ox + 1 + gx, oy + 1 + y, 1, 1);
-        }
+        B.put(ox + 1 + gx, oy + 1 + y, color);
       };
       drawPose(px, look, f);
-      outlineRegion(ctx, ox, oy, FRAME_W, FRAME_H);
+      B.outline(ox, oy, FRAME_W, FRAME_H);
     }
   }
-  return c;
+  return B.toCanvas();
 }
 
-// 一覧・詳細用の顔つき全身アイコン（拡大は CSS の pixelated に任せる）
-export function islanderPortrait(person, atlas = islanderAtlas(person)) {
-  const c = makeCanvas(FRAME_W, FRAME_H);
-  c.getContext('2d').drawImage(atlas, 0, 0, FRAME_W, FRAME_H, 0, 0, FRAME_W, FRAME_H);
+// 一覧・詳細用の顔つき全身アイコン（拡大は CSS の pixelated に任せる）。atlas が無ければ、最初の1コマだけ描く（速い）
+export function islanderPortrait(person, atlas = null) {
+  let c;
+  if (atlas) {
+    c = makeCanvas(FRAME_W, FRAME_H);
+    c.getContext('2d').drawImage(atlas, 0, 0, FRAME_W, FRAME_H, 0, 0, FRAME_W, FRAME_H);
+  } else {
+    const look = islanderLook(person);
+    const B = pixelBuffer(FRAME_W, FRAME_H);
+    drawPose((x, y, color) => { if (x < 0 || x > 15 || y < 0 || y > 21) return; B.put(1 + x, 1 + y, color); }, look, FRAMES.idle);
+    B.outline(0, 0, FRAME_W, FRAME_H);
+    c = B.toCanvas();
+  }
   c.className = 'portrait';
   return c;
 }
