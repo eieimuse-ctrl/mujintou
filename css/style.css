@@ -1707,6 +1707,8 @@ body[data-mode='cave'] #hud, body[data-mode='cave'] #panel, body[data-mode='cave
 .wd-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 46px; padding: 6px 8px 6px 12px; background: var(--card); border: 2px solid #d8ccb2; border-radius: 10px; }
 .wd-line.is-owned { background: #effae6; border-color: #9fd48e; }
 .wd-line-name { font-weight: 800; font-size: 14px; }
+.wd-line-main { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.wd-line-sub { font-size: 11px; color: var(--accent-dark); font-weight: 700; }
 .wd-line-note { font-size: 12px; color: var(--ink-soft); text-align: right; }
 .wd-buy { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font-weight: 800; font-size: 14px; color: var(--ink); text-decoration: none; background: #ffd84a; border: 2px solid var(--ink); border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); }
 .wd-buy.is-soon { background: #ece4cf; color: var(--ink-soft); box-shadow: none; font-size: 12px; }
