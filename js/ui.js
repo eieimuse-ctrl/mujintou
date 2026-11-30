@@ -1,6 +1,7 @@
 // 画面のDOM部分：ヘッダー、タブ、島民検索・ランキング（と漂流中の人）、年表、投票カード、詳細パネル。
 // データ由来の文字列はすべて textContent で入れる（HTMLとして解釈させない）。
 
+import { NAMETAG_BUY_URL, supporterKey } from './config.js';
 import { showAt, showLabel, upcomingMap, nextShowOf, setShowRequests } from './show.js';
 import { INSTAGRAM_URL, INSTAGRAM_HANDLE, RELATION_TYPES, DEFAULT_RELATION } from './config.js';
 import { iconCanvas, islanderPortrait, hydrateIcons } from './pixelart.js';
@@ -301,7 +302,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
           rank,
           el('span', { class: 'portrait-wrap' }, portraitFor(p, e.index)),
           el('span', { class: 'who' }, [
-            el('span', { class: 'who-name' }, [el('span', { text: p.displayName }), p.sample ? el('span', { class: 'tag tag-sample', text: 'サンプル' }) : null]),
+            el('span', { class: 'who-name' }, [el('span', { class: p.supporter ? 'name-supporter' : '', text: p.displayName }), p.sample ? el('span', { class: 'tag tag-sample', text: 'サンプル' }) : null]),
             el('span', { class: 'who-sub', text: p.anonymous ? p.job : `@${p.id}・${p.job}` }),
             up && up.has(e.index) ? el('span', { class: 'who-stage', text: `🎤 ${stageNote(up.get(e.index))}` }) : null,
           ]),
@@ -476,6 +477,19 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     ]);
   }
 
+  // 名札を飾る（200円・見た目だけ）。匿名の島民とサンプルには出さない
+  function nametagBox(p) {
+    if (p.anonymous || p.sample) return null;
+    if (p.supporter) return el('div', { class: 'nametag-box is-done' }, [el('p', { class: 'nametag-done', text: 'この島民の名札は、金色に飾られています' })]);
+    const url = `${NAMETAG_BUY_URL}?client_reference_id=${encodeURIComponent(supporterKey(p.id))}`;
+    return el('div', { class: 'nametag-box' }, [
+      el('a', { class: 'nametag-buy', href: url, target: '_blank', rel: 'noopener', text: '名札を飾る（200円）' }),
+      el('p', { class: 'nametag-note', text: '島の物語や投票には影響しません' }),
+      el('p', { class: 'nametag-note', text: '支払い確認後、翌日までに反映されます' }),
+      el('p', { class: 'nametag-links' }, [el('a', { href: './pages/billing.html', target: '_blank', rel: 'noopener', text: '島の課金について' }), el('span', { text: '・' }), el('a', { href: './pages/tokushoho.html', target: '_blank', rel: 'noopener', text: '特定商取引法に基づく表記' }), el('span', { text: '・' }), el('a', { href: './pages/refund.html', target: '_blank', rel: 'noopener', text: '返金方針' })]),
+    ]);
+  }
+
   function showIslander(index, { fromList = false } = {}) {
     const p = islanders[index];
     if (!p) return;
@@ -497,7 +511,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
       el('div', { class: 'profile' }, [
         el('span', { class: 'portrait-wrap portrait-big' }, portraitFor(p, index)),
         el('div', { class: 'profile-main' }, [
-          el('h3', {}, [el('span', { text: p.displayName }), p.sample ? el('span', { class: 'tag tag-sample', text: 'サンプル' }) : null]),
+          el('h3', {}, [el('span', { class: p.supporter ? 'name-supporter' : '', text: p.displayName }), p.sample ? el('span', { class: 'tag tag-sample', text: 'サンプル' }) : null]),
           p.anonymous ? null : el('p', { class: 'profile-id', text: `@${p.id}` }),
           nowLine,
         ]),
@@ -509,6 +523,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
       ]),
       p.since ? el('p', { class: 'since', text: `在住の起点：${p.since.replaceAll('-', '/')}` }) : null,
       hasStage() && nextShowOf(islanders, state.day, index, now(), 24) ? el('p', { class: 'stage-next', text: `🎤 ${stageNote(nextShowOf(islanders, state.day, index, now(), 24))}` }) : null,
+      nametagBox(p),
       el('h4', { class: 'section-title', text: '関係' }),
       rels.length
         ? el(

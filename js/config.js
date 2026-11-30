@@ -109,3 +109,10 @@ export const RELATION_TYPES = {
   family: { label: '家族', icon: 'heart' },
 };
 export const DEFAULT_RELATION = { label: '知り合い', icon: 'talk' };
+
+// 名札の飾り（見た目だけ。投票・採用・ステージには関係しない）。2026-11-30 から
+//   購入リンクに client_reference_id=<島民番号> を付けて開く。Stripe の client_reference_id は英数字・-・_ だけなので、
+//   島民番号は Instagram ID の「.」を「-」に置きかえたもの（ID に「-」は使えないので元に戻せる。Firebase のキーにも使える）
+//   運用側が Firebase の supporters/<島民番号> = { "item": "nametag", "since": "<ISO日時>" } を書くと、翌日までに金の名札になる
+export const NAMETAG_BUY_URL = 'https://buy.stripe.com/eVq6oHe8T16ReCS8R2cQU00';
+export const supporterKey = (id) => String(id).replace(/\./g, '-');

@@ -1,7 +1,7 @@
 // data/*.json の読み込みと、欠けた項目を補う正規化。
 // 正規化は DOM に依存しないので Node でも検証できる。
 
-import { DEFAULT_ISLAND_NAME, DATA_URLS, DEMO_DATA_URLS, RTDB_BASE, BARRIERS, DEFAULT_BARRIER } from './config.js';
+import { DEFAULT_ISLAND_NAME, DATA_URLS, DEMO_DATA_URLS, RTDB_BASE, BARRIERS, DEFAULT_BARRIER, supporterKey } from './config.js';
 import { DISTRICTS, DISTRICT_INDEX, DISTRICT_ALIASES, MAP_VERSION, HALF, V1_HALF } from './terrain.js';
 import { drifterColor } from './drift.js';
 
@@ -61,12 +61,21 @@ export async function loadData({ demo = false } = {}) {
       return optional ? fetchJson(localUrl).catch(() => null) : fetchJson(localUrl);
     }
   };
-  const [stateRaw, rosterRaw, driftRaw] = await Promise.all([
+  const [stateRaw, rosterRaw, driftRaw, supRaw] = await Promise.all([
     loadOne('state', urls.state, false),
     loadOne('islanders', urls.islanders, false),
     loadOne('drifters', urls.drifters, true),
+    // 名札の飾り（supporters/<島民番号>）。読めなくても島はひらく（飾りなし）
+    fetchJson(`${RTDB_BASE}/supporters.json`, { timeoutMs: 4000 }).catch(() => null),
   ]);
-  return normalizeData(stateRaw, rosterRaw, driftRaw);
+  return markSupporters(normalizeData(stateRaw, rosterRaw, driftRaw), supRaw);
+}
+
+// supporters/ に載っている島民に supporter: true を付ける（名札の飾りだけに使う。匿名の島民には付けない）
+export function markSupporters(data, supRaw) {
+  const keys = new Set(supRaw && typeof supRaw === 'object' ? Object.keys(supRaw).filter((k) => supRaw[k] && typeof supRaw[k] === 'object' && supRaw[k].item === 'nametag') : []);
+  for (const p of data.islanders || []) p.supporter = !p.anonymous && keys.has(supporterKey(p.id));
+  return data;
 }
 
 const str = (v, fallback = '') => (typeof v === 'string' || typeof v === 'number' ? String(v) : fallback);
