@@ -10,7 +10,7 @@ export function makeCanvas(w, h) {
   return c;
 }
 
-const INK = '#231d36';
+export const INK = '#231d36';
 
 // 文字の並びでドット絵を描く（'.' は透明）
 function drawBitmap(ctx, rows, palette, ox = 0, oy = 0) {
@@ -156,7 +156,11 @@ export function islanderLook(person) {
   const pick = (arr, n) => arr[n % arr.length];
   const jobHat = job.hat && job.hat !== 'none' && (h2 % 100) < 45;
   const ownHats = ['none', 'none', 'none', 'cap', 'beanie', 'ribbon', 'flower', 'bandana'];
+  // お店の小道具（浮き輪・ゴーグル・花かんむり）。頭につけるものは帽子のかわりにかぶる
+  const wear = person.items?.wear || null;
+  const headWear = wear && (wear.id === 'goggles' || wear.id === 'crown');
   return {
+    wear,
     shirt,
     shirtDark: shade(shirt, -0.28),
     shirtLight: shade(shirt, 0.35),
@@ -165,7 +169,7 @@ export function islanderLook(person) {
     pants: pick(PANTS, hsh >>> 8),
     accent: pick(ACCENT, h2 >>> 3),
     hairStyle: (hsh >>> 12) % HAIR_STYLES,
-    hat: jobHat ? job.hat : pick(ownHats, h2 >>> 7),
+    hat: headWear ? 'none' : jobHat ? job.hat : pick(ownHats, h2 >>> 7),
     metal: person.toolAge === 'stone' ? STONE_TOOL : METAL,
     tool: person.today?.tool || job.tool, // きょうの行動で道具を持つことがある（釣り竿など）
     glasses: (h2 >>> 11) % 5 === 0,
@@ -176,6 +180,59 @@ export function islanderLook(person) {
     pack: (h2 >>> 26) % 5 === 0,
     short: (h2 >>> 28) % 4 === 0,
   };
+}
+
+// ---- お店の小道具（drawPose から呼ぶ。座標は 16×22 の右向きの格子） ----
+export const RING_PAL = {
+  red: { a: '#e8475f', b: '#ffffff' },
+  sky: { a: '#38b6f0', b: '#ffffff' },
+  yellow: { a: '#f6c42a', b: '#fff3b0' },
+  donut: { a: '#ff9ac8', b: '#ff9ac8', base: '#c98a4a', sprinkle: ['#5cc8ff', '#f6d34a', '#ffffff', '#57b86b'] },
+  melon: { a: '#57b86b', b: '#2a6b30' },
+};
+export const GOGGLE_PAL = { sky: '#5cc8ff', yellow: '#f6d34a', pink: '#ff8fc8', black: '#4a4656' };
+export const CROWN_PAL = {
+  pink: ['#ff8fc8', '#ffffff'],
+  white: ['#ffffff', '#fff3b0'],
+  yellow: ['#f6d34a', '#ffffff'],
+  blue: ['#5cc8ff', '#ffffff'],
+  rainbow: ['#e8475f', '#f6d34a', '#5cc8ff', '#a77ff0'],
+};
+const LEAF = '#4fae4a';
+
+// 浮き輪の1マスの色（x: 列、row: 0 上・1 まん中・2 下）
+export function ringColor(v, x, row) {
+  const pal = RING_PAL[v] || RING_PAL.red;
+  if (v === 'donut') {
+    if (row === 2) return pal.base;
+    return (x * 7 + row * 3) % 5 === 0 ? pal.sprinkle[(x + row) % 4] : pal.a;
+  }
+  if (v === 'melon') return x % 2 ? (row === 2 ? '#24602a' : pal.b) : row === 0 ? '#7fd27a' : pal.a;
+  const c = Math.floor(x / 2) % 2 === 0 ? pal.a : pal.b;
+  return row === 2 ? shade(c, -0.22) : row === 0 ? shade(c, 0.12) : c;
+}
+function drawRing(P, v) {
+  for (let x = 3; x <= 12; x++) P(x, 14, ringColor(v, x, 0));
+  for (let x = 2; x <= 13; x++) P(x, 15, ringColor(v, x, 1));
+  for (let x = 3; x <= 12; x++) P(x, 16, ringColor(v, x, 2));
+  P(4, 14, '#ffffff'); // つや
+}
+function drawGoggles(P, R, v, hs) {
+  const lens = GOGGLE_PAL[v] || GOGGLE_PAL.sky;
+  const y = hs === 7 ? 3 : 4; // ベルトの段（アフロは少し上）
+  const BAND = '#3a3746';
+  R(3, y, 11, y, BAND);
+  R(7, y - 1, 8, y, lens);
+  R(10, y - 1, 11, y, lens);
+  P(9, y, BAND);
+  P(7, y - 1, '#ffffff');
+  P(10, y - 1, '#ffffff');
+}
+function drawCrown(P, v, hs) {
+  const cols = CROWN_PAL[v] || CROWN_PAL.pink;
+  const y = hs === 7 ? 1 : 3;
+  for (let x = 4; x <= 11; x++) P(x, y, x % 2 === 0 ? LEAF : cols[(x >> 1) % cols.length]);
+  [[5, 0], [8, 1], [11, 2]].forEach(([x, k]) => P(x, y - 1, cols[k % cols.length]));
 }
 
 // 1コマ描く（右向き）。grid は 16×22、px(x, y, color) で点を打つ。
@@ -239,6 +296,9 @@ function drawPose(px0, look, frame) {
   } else if (look.pattern === 'tank') {
     P(5, 10, skin); P(10, 10, skin);
   }
+
+  // 浮き輪（腰のまわり。手はその上にのる）
+  if (look.wear?.id === 'ring') drawRing(P, look.wear.v);
 
   // 頭
   R(5, 6, 11, 8, skin);
@@ -362,6 +422,10 @@ function drawPose(px0, look, frame) {
       if (hs === 2) R(7, 2, 8, 2, hair);
   }
 
+  // 頭の小道具（ゴーグル・花かんむり）
+  if (look.wear?.id === 'goggles') drawGoggles(P, R, look.wear.v, hs);
+  else if (look.wear?.id === 'crown') drawCrown(P, look.wear.v, hs);
+
   // 腕と道具
   const tool = look.tool;
   const armC = look.pattern === 'tank' ? skin : shirt;
@@ -439,7 +503,7 @@ function drawPose(px0, look, frame) {
 }
 
 // ふちどり（透明で、となりに色があるマスを塗る）
-function outlineRegion(ctx, ox, oy, w, h, color = INK) {
+export function outlineRegion(ctx, ox, oy, w, h, color = INK) {
   const img = ctx.getImageData(ox, oy, w, h);
   const d = img.data;
   const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;

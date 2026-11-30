@@ -42,6 +42,10 @@ const missing = castIds.filter((id) => !byId.has(id));
 if (missing.length) console.log('名簿に無いので出さない:', missing.join(', '));
 const state = JSON.parse(fs.readFileSync(path.join(REPO, 'data/state.json'), 'utf8'));
 Object.assign(state, { day: story.day || 3, sample: false, base: story.base ?? { name: '中央の広場', x: 0, z: 5, decidedDay: 2 }, currentVote: null, buildings: story.buildings || [], forestRoad: story.forestRoad || null, toolAge: story.toolAge || '', clearings: story.clearings || [] });
+// お店の品物：ITEMS=ファイル、または台本の1つ上の input/items.json（Firebase の items/ を12時に保存したもの）
+const itemsPath = process.env.ITEMS || path.join(path.dirname(storyPath), '..', 'input', 'items.json');
+const ITEMS = fs.existsSync(itemsPath) ? JSON.parse(fs.readFileSync(itemsPath, 'utf8')) : null;
+if (ITEMS) console.log('お店の品物:', Object.keys(ITEMS).length, '人');
 const DATA = {
   state,
   islanders: { updatedAt: '2026-11-19', islanders: castPeople },
@@ -75,6 +79,8 @@ page.on('request', (req) => {
   if (!u.startsWith(`http://127.0.0.1:${PORT}/`)) return req.abort(); // 外へは出ない（Firebase も読まない＝同じ結果になる）
   const m = u.match(/\/data\/(state|islanders|drifters)\.json/);
   if (m) return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(DATA[m[1]]) });
+  // お店の品物（items/）：その回の input/items.json（12時に取得）があれば、それを使う。無ければ品物なし
+  if (/\/data\/items\.json/.test(u)) return ITEMS ? req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(ITEMS) }) : req.respond({ status: 404, body: '' });
   return req.continue();
 });
 await page.goto(`http://127.0.0.1:${PORT}/index.html?debug&nosw&freeze&t=${BASE_T}`, { waitUntil: 'load', timeout: 120000 });
