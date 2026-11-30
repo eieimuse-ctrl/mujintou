@@ -1,0 +1,124 @@
+{
+ "day": 14,
+ "roster": "roster_fallback.json",
+ "today": [
+  {
+   "id": "wolf.ryu.127",
+   "spot": "farShore",
+   "anim": "cheer",
+   "text": "探検隊の隊長。海の向こうの島の浜で、足あとの先をじっと見ている",
+   "tool": "scope"
+  },
+  {
+   "id": "moose.85881582",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "rino._.15",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "hukusimasan_vo_ba",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "onyankopunch",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "aosuke_0308",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "kota_chumuri",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "tsuki5747",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "ayu.mu__8890",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "3o21_koki",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "gamisan71",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "akrfjmt417",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "探検隊として、海の向こうの島に上陸した。浜で野営している"
+  },
+  {
+   "id": "_lto_lxq426",
+   "spot": "beach",
+   "anim": "work",
+   "text": "小舟をつくった岸で、次の舟の準備をしている"
+  },
+  {
+   "id": "lx_0ta526",
+   "spot": "beach",
+   "anim": "work",
+   "text": "大きな舟をつくるため、浜で丸太を集めている"
+  },
+  {
+   "id": "koyo21407",
+   "spot": "beach",
+   "anim": "work",
+   "text": "大きな舟をつくるため、浜で丸太を集めている"
+  },
+  {
+   "id": "ousuke_1126",
+   "spot": "beach",
+   "anim": "work",
+   "text": "大きな舟をつくるため、浜で丸太を集めている"
+  },
+  {
+   "id": "yuyuka14",
+   "spot": "beach",
+   "anim": "work",
+   "text": "大きな舟をつくるため、浜で丸太を集めている"
+  },
+  {
+   "id": "harumakigohan3",
+   "spot": "beach",
+   "anim": "cheer",
+   "text": "灯台の下から、海の向こうの探検隊に火で合図を送っている",
+   "tool": "torch"
+  },
+  {
+   "id": "ryuji_111",
+   "spot": "beach",
+   "anim": "cheer",
+   "text": "灯台の下から、海の向こうの探検隊に火で合図を送っている",
+   "tool": "torch"
+  }
+ ],
+ "missing": {}
+}

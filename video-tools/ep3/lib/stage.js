@@ -25,6 +25,15 @@
     const s = (t - ts[i]) / h[i], s2 = s * s, s3 = s2 * s;
     return (2 * s3 - 3 * s2 + 1) * ys[i] + (s3 - 2 * s2 + s) * h[i] * m[i] + (-2 * s3 + 3 * s2) * ys[i + 1] + (s3 - s2) * h[i] * m[i + 1];
   }
+  // 舟の位置：path を時刻で補間（同じ時刻を2つ並べると、そこで場面が切りかわって跳ぶ）
+  const boatPose = (pr, t) => {
+    const P = pr.path; let k = 0; while (k < P.length - 2 && t > P[k + 1][0]) k++;
+    const [ta, xa, za] = P[k], [tb, xb, zb] = P[Math.min(k + 1, P.length - 1)];
+    const u = Math.max(0, Math.min(1, (t - ta) / Math.max(0.01, tb - ta)));
+    const L = P[P.length - 1], F = P[0];
+    let dx = xb - xa, dz = zb - za; if (!dx && !dz) { dx = L[1] - F[1]; dz = L[2] - F[2]; }
+    return { x: xa + (xb - xa) * u, z: za + (zb - za) * u, y: (pr.y ?? 0.1) + Math.sin(t * 2.1) * 0.18, th: Math.atan2(dx, dz) };
+  };
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
   const hash01 = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; };
 
@@ -132,6 +141,8 @@
         if (k.frame !== undefined) st.frame = k.frame;
         if (k.hide !== undefined) st.hide = k.hide;
         if (k.torch !== undefined) st.torch = k.torch;
+        if (k.boat !== undefined) st.boat = k.boat; // 舟に乗る（true のあいだ、位置は舟の上の seat）
+        if (k.seat) st.seat = k.seat;
         if (k.ride !== undefined) st.ride = k.ride; // クマの背中に乗る（true のあいだ、位置はクマの上）
         if (k.face) st.face = k.face;
       }
@@ -149,7 +160,7 @@
       else if (st.face && st.face.at) { const q = resolve(st.face.at, t); dx = q.x - p.x; dz = q.z - p.z; }
       else if (st.face === 'left') { dx = -g.Tg.x; dz = -g.Tg.z; }
       else if (st.face === 'right') { dx = g.Tg.x; dz = g.Tg.z; }
-      return { x: p.x, z: p.z, g, dx, dz, anim: walking ? st.moveAnim : st.anim, frame: walking ? null : st.frame, hide: st.hide, torch: st.torch, ride: st.ride, lift: walking ? 0 : st.lift || 0 };
+      return { x: p.x, z: p.z, g, dx, dz, anim: walking ? st.moveAnim : st.anim, frame: walking ? null : st.frame, hide: st.hide, torch: st.torch, ride: st.ride, boat: st.boat, seat: st.seat, lift: walking ? 0 : st.lift || 0 };
     };
     const posAt = (id, t) => { const s = stateOf(id, t); return { x: s.x, z: s.z }; };
     function moving(st, t) {
@@ -403,6 +414,7 @@
     const mats = new Map();
     const mat = (c) => { if (!mats.has(c)) mats.set(c, new LamM({ color: c })); return mats.get(c); };
     const boxMesh = (x, y, z, w, h, d, c) => { const m = new MeshC(unit, mat(c)); m.position.set(x, y, z); m.scale.set(w, h, d); return m; };
+    if (story.farCamp === false) scene.traverse((o) => { if (o.name === 'farCamp') o.visible = false; }); // 動画では、上陸する前の野営地を出さない
     const solids = [];
     for (const pr of story.props3d || []) {
       const g = new GroupC();
@@ -473,6 +485,24 @@
         g.add(inner);
         parts.push(inner);
         const F = resolve(pr.from || pr.at, pr.t0 || 0); pr._f = [F.x, F.z]; pr._a = [P0.x, P0.z];
+      } else if (pr.type === 'boat') {
+        // 舟（buildings.js の形）。path: [[t, x, z], …] を水の上で進む。乗る人は acts の boat: true と seat: [横, 前]
+        const def = (window.__BUILD_DEFS || {})[pr.kind || 'boat'];
+        const inner = new GroupC();
+        for (const b of def.boxes) inner.add(boxMesh(b.p[0], b.p[1], b.p[2], b.s[0], b.s[1], b.s[2], b.c));
+        inner.scale.setScalar(pr.size || 1);
+        g.add(inner);
+        parts.push(inner);
+      } else if (pr.type === 'marks') {
+        // 足あと：marks: [[x, z], …] を t0〜t1 で順に見せる。y を書けば、その高さ（地形の無い所）
+        g.position.set(0, 0, 0); g.rotation.y = 0;
+        for (const [x, z, r] of pr.marks) {
+          const y = (pr.y ?? yAt(x, z)) + 0.04;
+          const m = new GroupC();
+          m.add(boxMesh(-0.25, 0, 0, 0.32, 0.08, 0.55, pr.color || '#6e5a3c'), boxMesh(0.25, 0, 0.45, 0.32, 0.08, 0.55, pr.color || '#6e5a3c'));
+          m.position.set(x, y, z); m.rotation.y = r || 0; m.scale.setScalar(pr.size || 1); m.visible = false;
+          g.add(m); parts.push(m);
+        }
       } else if (pr.type === 'logs') {
         for (let k = 0; k < (pr.count || 3); k++) {
           const m = boxMesh(0, 0.35 + k * 0.62, (k % 2) * 0.3, 3.6, 0.6, 0.6, k % 2 ? '#8a5a34' : '#7a4f2c');
@@ -535,6 +565,15 @@
         Q.g.position.set(x, yAt(x, z) - 0.1 - (pr.sink ?? 1.6) * wet + Math.sin(t * 2.2) * 0.35 * wet, z);
         Q.parts[0].rotation.z = Math.sin(t * 1.7) * 0.08 * wet;
         Q.parts[0].rotation.x = Math.sin(t * 1.3 + 1) * 0.06 * wet;
+      } else if (pr.type === 'boat') {
+        const b = boatPose(pr, t);
+        Q.g.position.set(b.x, b.y, b.z);
+        Q.g.rotation.y = b.th;
+        Q.parts[0].rotation.z = Math.sin(t * 1.7) * 0.05;
+        Q.parts[0].rotation.x = Math.sin(t * 1.2 + 1) * 0.035;
+      } else if (pr.type === 'marks') {
+        const n = Q.parts.length;
+        Q.parts.forEach((m, k) => { m.visible = t >= pr.t0 + (k * (pr.t1 - pr.t0)) / n; });
       } else if (pr.type === 'logs') {
         Q.parts.forEach((m, k) => { m.visible = t >= pr.t0 + k * ((pr.t1 - pr.t0) / Q.parts.length); });
       }
@@ -587,6 +626,7 @@
     S = { cast, idx, stateOf, props, propAt, camAt, story, solids, solidAt, cutaway };
     // クマ（props3d の beast）の位置と向き：道すじ path を時刻で補間
     const beastPr = (story.props3d || []).find((p) => p.type === 'beast' && p.model !== 'sheep');
+    const boatPr = (story.props3d || []).find((p) => p.type === 'boat');
     const beastAt = (t) => {
       const P = beastPr.path; let k = 0; while (k < P.length - 2 && t > P[k + 1][0]) k++;
       const [ta, xa, za] = P[k], [tb, xb, zb] = P[Math.min(k + 1, P.length - 1)];
@@ -598,6 +638,10 @@
       if (!keys.has(id)) return { x: 0, y: -80, z: 0, dx: 0, dz: 1, anim: 'idle' };
       const s = stateOf(id, window.__filmT || 0);
       if (s.hide) return { x: s.x, y: -80, z: s.z, dx: 0, dz: 1, anim: 'idle' };
+      if (s.boat && boatPr) {
+        const t = window.__filmT || 0, b = boatPose(boatPr, t), c = Math.cos(b.th), sn = Math.sin(b.th), [sx, sz] = s.seat || [0, 0];
+        return { x: b.x + sx * c + sz * sn, y: b.y + 0.95, z: b.z - sx * sn + sz * c, dx: sn, dz: c, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: s.torch };
+      }
       if (s.ride && beastPr) {
         const t = window.__filmT || 0, b = beastAt(t), step = Math.floor(t * 8) % 2 && (b.dx || b.dz) ? 0.12 : 0;
         return { x: b.x, y: yAt(b.x, b.z) + 3.75 + step, z: b.z, dx: b.dx || s.dx, dz: b.dz || s.dz, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: false };

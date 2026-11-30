@@ -3,6 +3,8 @@
 // 名前ラベルとセリフは、カメラの距離に応じて出し分ける（zoom.js）。
 // 漂流者（drift.js）も同じスプライトで、沖の海に腰から下を沈めて描く（名前ラベルの出し方と上限は島民と共通）。
 
+import { BUILDING_TYPES } from './buildings.js';
+import { addFarIsland, FAR_LANDING } from './farisland.js';
 import * as THREE from '../lib/three.module.js';
 import { islanderAtlas, bubbleCanvas, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, BUBBLE_W, BUBBLE_H } from './pixelart.js';
 import { hashStr } from './rng.js';
@@ -376,8 +378,36 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   });
 
   // ---- 海の向こうの島影（13日目〜）：灯台のむこう、日がのぼる方角の水平線に、うっすら ----
-  if (farIsland) {
-    // いまの島（約770四方）と同じかそれ以上の大きな島。遠くにあるので、霧でうっすら見える
+  let far = null;
+  if (farIsland && day >= 14) {
+    // 14日目〜：探検隊が上陸した。いまの島と同じつくりの、大きな島（js/farisland.js）
+    far = addFarIsland(scene);
+    // 探検隊の野営地（小舟・テント・焚き火・だれかの足あと）。上陸した浜に
+    const L = FAR_LANDING, c = new THREE.Group();
+    c.name = 'farCamp';
+    const unit = new THREE.BoxGeometry(1, 1, 1);
+    const sol = new Map();
+    const mk = (x, y, z, w, h, d, col, basic) => {
+      const key = col + (basic ? 'b' : '');
+      if (!sol.has(key)) sol.set(key, basic ? new THREE.MeshBasicMaterial({ color: col }) : new THREE.MeshLambertMaterial({ color: col }));
+      const bx = new THREE.Mesh(unit, sol.get(key)); bx.position.set(x, y, z); bx.scale.set(w, h, d); c.add(bx); return bx;
+    };
+    // 向き：+z が島の奥（北東）。x が浜に沿う方向
+    for (const [x, z, col] of [[-7, 10, '#e9dfc6'], [6, 12, '#d9503f'], [18, 9, '#4a90d9']]) { mk(x, L.y + 1.2, z, 4.2, 2.4, 3.6, col); mk(x, L.y + 2.6, z, 2.6, 0.6, 3.7, col); } // テント
+    mk(0, L.y + 0.3, 4, 2.2, 0.4, 2.2, '#5b5f68'); mk(0, L.y + 0.9, 4, 0.9, 1.1, 0.9, '#ff9a2e', true); mk(0, L.y + 1.6, 4, 0.5, 0.6, 0.5, '#ffe08a', true); // 焚き火
+    for (let k = 0; k < 12; k++) mk(-14 - k * 2.4, L.y + 0.03, 6 + k * 1.6 + (k % 2) * 0.6, 0.35, 0.08, 0.6, '#6e5a3c'); // だれかの足あと（浜に沿って、ジャングルの方へ）
+    c.position.set(L.x, 0, L.z);
+    c.rotation.y = Math.atan2(L.dx, L.dz);
+    scene.add(c);
+    const bd = BUILDING_TYPES.boat();
+    const bg = new THREE.Group();
+    bg.name = 'farCamp';
+    for (const b of bd.boxes) { if (!sol.has(b.c)) sol.set(b.c, new THREE.MeshLambertMaterial({ color: b.c })); const bx = new THREE.Mesh(unit, sol.get(b.c)); bx.position.set(...b.p); bx.scale.set(...b.s); bg.add(bx); }
+    bg.position.set(L.x - L.dx * 16, 0.1, L.z - L.dz * 16);
+    bg.rotation.y = Math.atan2(L.dx, L.dz);
+    scene.add(bg);
+  } else if (farIsland) {
+    // 13日目：灯台のむこう、水平線にうっすら見える島影
     const g = new THREE.Group();
     const m = (c) => new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: 0.8 });
     const unit = new THREE.BoxGeometry(1, 1, 1);
@@ -476,7 +506,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   function todayPose(a, td) {
     todayState.x = td.x;
     todayState.z = td.z;
-    todayState.y = groundAt(td.x, td.z);
+    todayState.y = td.up != null ? td.up : groundAt(td.x, td.z);
     todayState.dx = td.dx;
     todayState.dz = td.dz;
     todayState.anim = td.anim;
@@ -896,6 +926,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   }
 
   return {
+    far, // 海の向こうの島（14日目〜）
     setLabels: (on) => { labelsOn = !!on; },
     setFeatured: (list) => { featured = list ? new Set(list) : null; },
     actors,
