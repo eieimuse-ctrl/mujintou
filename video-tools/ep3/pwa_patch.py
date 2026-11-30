@@ -18,6 +18,7 @@ SPOTS = {
     'farm':       {'x': -7.0, 'z': 99.0, 'dx': 0.6, 'dz': 0.8},        # 平原の畑の予定地
     'forestEdge': {'x': -78.0, 'z': -24.0, 'dx': -0.98, 'dz': -0.2},   # 森の入口（森の方を向く）
     'plaza':      {'x': 0.0, 'z': 12.0, 'dx': 0.0, 'dz': -1.0},        # 中央の広場
+    'farShore':   {'x': 1679.0, 'z': -1190.0, 'dx': 0.743, 'dz': -0.669, 'up': 1.0},  # 海の向こうの島の浜（14日目〜。js/farisland.js の FAR_LANDING。浜に沿って並ぶ）
 }
 GAP = 3.4
 
@@ -41,7 +42,7 @@ def main():
         people[pid]['today'] = {
             'day': day, 'text': t['text'], 'anim': t.get('anim', 'idle'),
             'x': round(sp['x'] + tx * side * GAP, 1), 'z': round(sp['z'] + tz * side * GAP, 1),
-            'dx': sp['dx'], 'dz': sp['dz'], **({'tool': t['tool']} if t.get('tool') else {}),
+            'dx': sp['dx'], 'dz': sp['dz'], **({'tool': t['tool']} if t.get('tool') else {}), **({'up': sp['up']} if 'up' in sp else {}),
         }
     for pid, m in (P.get('missing') or {}).items():
         if pid not in people: errs.append(f'名簿に無い: {pid}'); continue

@@ -257,6 +257,24 @@ async function buildIsland({ state, islanders, drifters = [] }) {
     onTap: (x, y) => handleTap(x, y),
   });
 
+  // 島の切りかえ（14日目〜）：はじまりの島 ⇄ 海の向こうの島。「全体」もいま見ている島を映す
+  if (actors.far) {
+    const { FAR_CENTER } = await import('./farisland.js');
+    orbit.addCenter({ x: FAR_CENTER.x, z: FAR_CENTER.z, r: 1.15 });
+    const btn = document.getElementById('island-switch');
+    let onFar = false;
+    const show = () => { btn.querySelector('.island-switch-text').textContent = onFar ? 'はじまりの島へ' : '向こうの島へ'; btn.setAttribute('aria-pressed', String(onFar)); };
+    btn.hidden = false;
+    show();
+    btn.addEventListener('click', () => {
+      onFar = !onFar;
+      orbit.setHome(onFar ? 1 : 0);
+      ui.closeDetail(true);
+      orbit.overview();
+      show();
+    });
+  }
+
   // 鑑賞モード：客席の正面から舞台を見る（自動で回らない）。出演者の名札を出す
   function enterStage(b) {
     selected = -1;

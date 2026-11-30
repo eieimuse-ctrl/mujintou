@@ -1619,3 +1619,23 @@ body[data-mode='cave'] #hud, body[data-mode='cave'] #panel, body[data-mode='cave
 .nametag-links a, .legal-links a { color: var(--ink-soft); }
 .legal-links { text-align: center; padding: 4px 0 8px; }
 .label.is-supporter.is-selected span { color: var(--ink); }
+
+/* 島の切りかえ（14日目〜。「全体」の上） */
+#island-switch {
+  position: absolute;
+  top: -100px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 800;
+  background: #ffe9a8;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+#island-switch[hidden] { display: none; }
+#island-switch[aria-pressed='true'] { background: #bfe6ff; }
+@media (min-width: 900px) { #island-switch { top: auto; right: calc(100% + 14px); bottom: 164px; } }

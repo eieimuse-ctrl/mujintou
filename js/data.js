@@ -308,6 +308,7 @@ function normalizeToday(t, day) {
     tool: str(t.tool).trim() || null,
     dx: Number.isFinite(Number(t.dx)) ? Number(t.dx) : 0,
     dz: Number.isFinite(Number(t.dz)) ? Number(t.dz) : 1,
+    up: Number.isFinite(Number(t.up)) ? Number(t.up) : null, // 地形の無い所（海の向こうの島の浜など）に立つ高さ
   };
 }
 

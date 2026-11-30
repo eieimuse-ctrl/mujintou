@@ -593,8 +593,24 @@ function stage() {
   };
 }
 
-export const BUILDING_TYPES = { hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom, shops };
-export const BUILDING_LABELS = { hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中', shops: '商店街' };
+// 探検隊の小舟（14日目）：帆が1枚の、13人が乗れる舟。正面（へさき）は +z。y=0 が水面のあたり
+function boat() {
+  const b = [];
+  const H1 = '#8a5a34', H2 = '#a8794a';
+  b.push(box(0, 0.35, 0, 4.6, 0.7, 13.0, H1));                 // 船底
+  for (const s of [-1, 1]) b.push(box(s * 2.55, 1.0, 0, 0.45, 1.5, 13.0, H2), box(s * 2.55, 1.8, 0, 0.6, 0.16, 13.2, WOOD_DARK)); // 舷とふち
+  b.push(box(0, 1.0, -6.6, 5.5, 1.5, 0.45, H2));                // とも
+  b.push(box(0, 1.0, 7.2, 3.8, 1.5, 1.6, H2), box(0, 1.15, 8.5, 2.2, 1.3, 1.2, H2), box(0, 1.35, 9.5, 0.9, 1.1, 0.9, H1)); // へさき
+  b.push(box(0, 0.86, 0, 4.6, 0.14, 12.8, WOOD_LIGHT));          // 床板
+  for (const z of [-4.2, -1.4, 1.4, 4.2]) b.push(box(0, 1.25, z, 4.6, 0.18, 0.7, WOOD));  // こしかけ
+  b.push(box(0, 5.0, 2.8, 0.35, 8.4, 0.35, WOOD_DARK));          // 帆柱
+  b.push(box(0, 5.6, 2.55, 5.2, 5.4, 0.12, '#f4efe0'), box(0, 5.6, 2.52, 5.2, 0.5, 0.12, RED)); // 帆
+  b.push(box(0.5, 9.4, 2.8, 1.0, 0.6, 0.1, RED));                // 旗
+  return { label: '小舟', boxes: b, height: 9.8, footprint: { x0: -2.9, x1: 2.9, z0: -6.9, z1: 10 }, spots: [] };
+}
+
+export const BUILDING_TYPES = { boat,  hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom, shops };
+export const BUILDING_LABELS = { boat: '小舟',  hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中', shops: '商店街' };
 
 // 広場のたき火（建物データではなく、島に最初からある）
 export function campfireBoxes() {

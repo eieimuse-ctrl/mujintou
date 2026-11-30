@@ -15,6 +15,8 @@ export function createOrbit({ camera, dom, onTap, islandRadius = 100 }) {
   const MAX_FIT = 2700; // 全体表示の距離の上限（広い島でも島全体が入るように。以前は 900）
   const limits = { minDist: 26, maxDist: MAX_FIT, minPol: 0.3, maxPol: 1.28 };
   let follow = null; // () => Vector3
+  const centers = [{ x: 0, z: 0, r: 1 }]; // 島の中心（r は大きさの倍率）
+  let home = centers[0];
   let lastInput = -1e9;
   let autoOrbit = true;
   let viewShift = 0; // 下にシートが出ているぶん、絵を上へずらす（CSSピクセル）
@@ -50,10 +52,14 @@ export function createOrbit({ camera, dom, onTap, islandRadius = 100 }) {
     const cos = Math.cos(goal.az);
     goal.target.x += (-dx * cos - dy * sin) * k;
     goal.target.z += (dx * sin - dy * cos) * k;
-    const r = Math.hypot(goal.target.x, goal.target.z);
-    if (r > islandRadius * 1.2) {
-      goal.target.x *= (islandRadius * 1.2) / r;
-      goal.target.z *= (islandRadius * 1.2) / r;
+    // いちばん近い島の中心から、離れすぎないように（島が2つになったら、それぞれの島のまわり）
+    let c = centers[0], best = Infinity;
+    for (const q of centers) { const d = Math.hypot(goal.target.x - q.x, goal.target.z - q.z) / (q.r || 1); if (d < best) { best = d; c = q; } }
+    const rr = islandRadius * (c.r || 1) * 1.2;
+    const ex = goal.target.x - c.x, ez = goal.target.z - c.z, r = Math.hypot(ex, ez);
+    if (r > rr) {
+      goal.target.x = c.x + (ex * rr) / r;
+      goal.target.z = c.z + (ez * rr) / r;
     }
     follow = null;
   }
@@ -130,8 +136,8 @@ export function createOrbit({ camera, dom, onTap, islandRadius = 100 }) {
 
   function overview(immediate = false) {
     follow = null;
-    goal.target.set(0, 4, 2);
-    goal.dist = fitDistance();
+    goal.target.set(home.x, 4, home.z + 2);
+    goal.dist = Math.min(fitDistance() * (home.r || 1), limits.maxDist);
     goal.pol = 0.92;
     if (immediate) snap();
   }
@@ -206,6 +212,9 @@ export function createOrbit({ camera, dom, onTap, islandRadius = 100 }) {
       follow = null;
     },
     isFollowing: () => !!follow,
+    // 島を足す（{ x, z, r }）／「全体」で見る島を切りかえる
+    addCenter: (c) => { centers.push(c); },
+    setHome: (k) => { home = centers[k] || centers[0]; },
     setViewShift: (px) => {
       viewShiftGoal = px;
     },
