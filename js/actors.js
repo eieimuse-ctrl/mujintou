@@ -206,7 +206,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     scene.add(shadow, sprite, bubble);
 
     const label = document.createElement('div');
-    label.className = 'label';
+    label.className = person.supporter ? 'label is-supporter' : 'label'; // 名札の飾り（見た目だけ）
     label.style.display = 'none';
     const name = document.createElement('span');
     name.textContent = person.displayName;
