@@ -503,6 +503,17 @@
           m.position.set(x, y, z); m.rotation.y = r || 0; m.scale.setScalar(pr.size || 1); m.visible = false;
           g.add(m); parts.push(m);
         }
+      } else if (pr.type === 'shadow') {
+        // 空を何かが横切る影：だ円（ドット風に段々）。地形や人の上にも重なる（雲の影のように）
+        let BasicM = null;
+        scene.traverse((o) => { if (!BasicM && o.isMesh && o.material && o.material.isMeshBasicMaterial) BasicM = o.material.constructor; });
+        const mat = new BasicM({ color: pr.color || '#0b0a14', transparent: true, opacity: pr.opacity ?? 0.38, depthTest: false, depthWrite: false });
+        const rows = [0.5, 0.78, 0.94, 1, 1, 0.94, 0.78, 0.5];
+        const W0 = pr.w || 40, D0 = pr.d || 26;
+        rows.forEach((f, k) => { const m = new MeshC(unit, mat); m.position.set(0, 0, -D0 / 2 + (k + 0.5) * (D0 / rows.length)); m.scale.set(W0 * f, 0.05, D0 / rows.length + 0.02); m.renderOrder = 7; g.add(m); });
+        if (pr.wing) for (const sgn of [-1, 1]) { const m = new MeshC(unit, mat); m.position.set(sgn * W0 * 0.75, 0, D0 * 0.05); m.scale.set(W0 * 0.7, 0.05, D0 * 0.32); m.renderOrder = 7; g.add(m); }
+        g.position.y = pr.y ?? 12;
+        parts.push(g);
       } else if (pr.type === 'logs') {
         for (let k = 0; k < (pr.count || 3); k++) {
           const m = boxMesh(0, 0.35 + k * 0.62, (k % 2) * 0.3, 3.6, 0.6, 0.6, k % 2 ? '#8a5a34' : '#7a4f2c');
@@ -574,6 +585,10 @@
       } else if (pr.type === 'marks') {
         const n = Q.parts.length;
         Q.parts.forEach((m, k) => { m.visible = t >= pr.t0 + (k * (pr.t1 - pr.t0)) / n; });
+      } else if (pr.type === 'shadow') {
+        const b = boatPose(pr, t);
+        Q.g.position.set(b.x, pr.y ?? 12, b.z);
+        Q.g.rotation.y = b.th;
       } else if (pr.type === 'logs') {
         Q.parts.forEach((m, k) => { m.visible = t >= pr.t0 + k * ((pr.t1 - pr.t0) / Q.parts.length); });
       }
@@ -623,7 +638,7 @@
       }
     };
 
-    S = { cast, idx, stateOf, props, propAt, camAt, story, solids, solidAt, cutaway };
+    S = { cast, idx, stateOf, props, propAt, camAt, story, solids, solidAt, cutaway, farSmoke: scene.getObjectByName('farSmoke') };
     // クマ（props3d の beast）の位置と向き：道すじ path を時刻で補間
     const beastPr = (story.props3d || []).find((p) => p.type === 'beast' && p.model !== 'sheep');
     const boatPr = (story.props3d || []).find((p) => p.type === 'boat');
@@ -667,6 +682,7 @@
     a.actors.update(tMs, 1 / 24, cam, { w: vw, h: vh }, -1, c.dist, -1);
     for (const P of S.props) S.propAt(P, t);
     for (const Q of S.solids) S.solidAt(Q, t);
+    if (S.farSmoke && S.story.farSmokeFrom != null) S.farSmoke.visible = t >= S.story.farSmokeFrom; // のろしは台本の時刻から
     {
       const tg = [{ x: c.tx, y: c.ty, z: c.tz }];
       for (const x of a.actors.actors) {

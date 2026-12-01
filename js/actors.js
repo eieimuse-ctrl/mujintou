@@ -460,6 +460,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
 
   // ---- 海の向こうの島影（13日目〜）：灯台のむこう、日がのぼる方角の水平線に、うっすら ----
   let far = null;
+  let farSmoke = null; // 向こうの島ののろし（15日目〜）
   const farEnabled = !!farIsland && day >= 14;
   // 14日目〜：探検隊が上陸した、いまの島と同じつくりの大きな島（js/farisland.js）。
   // 作るのに時間がかかるので、島をひらいたあと（ensureFar）に作る。動画の録画（?freeze）はすぐ作る
@@ -483,13 +484,32 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     c.position.set(L.x, 0, L.z);
     c.rotation.y = Math.atan2(L.dx, L.dz);
     scene.add(c);
-    const bd = BUILDING_TYPES.boat();
-    const bg = new THREE.Group();
-    bg.name = 'farCamp';
-    for (const b of bd.boxes) { if (!sol.has(b.c)) sol.set(b.c, new THREE.MeshLambertMaterial({ color: b.c })); const bx = new THREE.Mesh(unit, sol.get(b.c)); bx.position.set(...b.p); bx.scale.set(...b.s); bg.add(bx); }
-    bg.position.set(L.x - L.dx * 16, 0.1, L.z - L.dz * 16);
-    bg.rotation.y = Math.atan2(L.dx, L.dz);
-    scene.add(bg);
+    if (day < 15) { // 15日目に、探検隊は小舟で帰ってきた
+      const bd = BUILDING_TYPES.boat();
+      const bg = new THREE.Group();
+      bg.name = 'farCamp';
+      for (const b of bd.boxes) { if (!sol.has(b.c)) sol.set(b.c, new THREE.MeshLambertMaterial({ color: b.c })); const bx = new THREE.Mesh(unit, sol.get(b.c)); bx.position.set(...b.p); bx.scale.set(...b.s); bg.add(bx); }
+      bg.position.set(L.x - L.dx * 16, 0.1, L.z - L.dz * 16);
+      bg.rotation.y = Math.atan2(L.dx, L.dz);
+      scene.add(bg);
+    }
+    if (day >= 15) {
+      // だれもいないはずの向こうの島の、ジャングルの奥から上がる「のろし」（15日目〜）
+      const sx = FAR_CENTER.x - 0.42 * 420, sz = FAR_CENTER.z - 0.2 * 420;
+      const gy = Math.max(1, far.heightAt(sx, sz));
+      const g = new THREE.Group();
+      g.name = 'farSmoke';
+      const puffs = [];
+      for (let k = 0; k < 12; k++) {
+        const m = new THREE.Mesh(unit, new THREE.MeshLambertMaterial({ color: k % 2 ? '#b4aebd' : '#9a94a4', transparent: true, opacity: 0.9, depthWrite: false }));
+        g.add(m);
+        puffs.push(m);
+      }
+      for (const [w, h, c] of [[2.2, 1.4, '#ff8a2a'], [1.2, 2.2, '#ffd27a']]) { const f = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({ color: c })); f.position.set(0, gy + h / 2, 0); f.scale.set(w, h, w); g.add(f); }
+      g.position.set(sx, 0, sz);
+      scene.add(g);
+      farSmoke = { g, puffs, gy };
+    }
     return far;
   }
   if (farEnabled && typeof location !== 'undefined' && /[?&]freeze\b/.test(location.search)) ensureFar();
@@ -965,6 +985,17 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
         v.set(bz.x, y + 2.2 * k, bz.z).project(camera);
         B.screen = { visible: v.z > -1 && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1, x: (v.x * 0.5 + 0.5) * viewport.w, y: (-v.y * 0.5 + 0.5) * viewport.h, r: Math.max(30, 2.6 * k * (pxPerUnitAt1 / Math.max(1, dist))) };
       }
+    }
+    if (farSmoke) {
+      // のろし：下から湧いて、ふくらみながら風に流され、うすくなって消える
+      const n = farSmoke.puffs.length;
+      farSmoke.puffs.forEach((m, k) => {
+        const u = (t * 0.07 + k / n) % 1;
+        const sz = 6 + u * 30;
+        m.position.set(u * u * 34 + Math.sin(t * 0.7 + k) * 1.5, farSmoke.gy + 3 + u * 130, Math.sin(k * 2.1) * 2 * u);
+        m.scale.set(sz, sz * 0.8, sz);
+        m.material.opacity = 0.95 * (1 - u * 0.85) * Math.min(1, u * 8);
+      });
     }
     for (const E of caveEyes) {
       const blink = !caveOpened && ((t % 5.3) < 0.18 || ((t + 1.7) % 7.1) < 0.14); // ときどき、まばたき（金になってからは光り続ける）

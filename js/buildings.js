@@ -609,8 +609,58 @@ function boat() {
   return { label: '小舟', boxes: b, height: 9.8, footprint: { x0: -2.9, x1: 2.9, z0: -6.9, z1: 10 }, spots: [] };
 }
 
-export const BUILDING_TYPES = { boat,  hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom, shops };
-export const BUILDING_LABELS = { boat: '小舟',  hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中', shops: '商店街' };
+// みんなの集会所（15日目）：四方が開いた大きな屋根の下で、みんなで話し合う。正面は +z
+function hall() {
+  const b = [];
+  const W = 16, D = 12, H = 4.6;
+  const ROOF = ['#c0502e', '#d9623a'];
+  b.push(box(0, 0.25, 0, W + 1.2, 0.5, D + 1.2, '#9a9ca3'), box(0, 0.55, 0, W, 0.12, D, WOOD_LIGHT));
+  for (const x of [-W / 2, 0, W / 2]) for (const z of [-D / 2, D / 2]) b.push(box(x, 0.6 + H / 2, z, 0.7, H, 0.7, WOOD_DARK)); // 柱
+  for (const z of [-D / 2, 0, D / 2]) for (const x of [-W / 2, W / 2]) b.push(box(x, 0.6 + H / 2, z, 0.7, H, 0.7, WOOD_DARK));
+  // 屋根（段々）
+  [[W + 2.4, D + 2.4], [W + 0.4, D - 0.8], [W - 2.4, D - 4.4], [W - 5.6, D - 8]].forEach(([w, d], k) => b.push(box(0, 0.6 + H + 0.3 + k * 0.62, 0, w, 0.62, d, ROOF[k % 2])));
+  b.push(box(0, 0.6 + H + 3.0, 0, 0.25, 2.6, 0.25, WOOD_DARK), box(0.9, 0.6 + H + 3.9, 0, 1.6, 0.9, 0.12, '#f2c230')); // 旗
+  // 正面の飾りの小旗
+  const FL = ['#e8475f', '#f6d34a', '#57b86b', '#3f7fe0', '#ff8fc8'];
+  for (let k = 0; k < 15; k++) b.push(box(-W / 2 + 0.6 + k * ((W - 1.2) / 14), 0.6 + H - 0.35 - (k % 2) * 0.18, D / 2 + 1.25, 0.6, 0.55, 0.08, FL[k % FL.length]));
+  // 中のベンチと、話す人の台
+  for (const z of [-1.6, 1.0, 3.6]) b.push(box(0, 1.05, z, W - 5, 0.22, 0.9, WOOD), box(-(W - 5) / 2 + 0.4, 0.8, z, 0.3, 0.5, 0.8, WOOD_DARK), box((W - 5) / 2 - 0.4, 0.8, z, 0.3, 0.5, 0.8, WOOD_DARK));
+  b.push(box(0, 1.2, -D / 2 + 1.6, 2.4, 1.2, 1.2, WOOD_DARK), box(0, 1.9, -D / 2 + 1.6, 2.6, 0.18, 1.4, WOOD_LIGHT));
+  b.push(box(0, 0.6 + H - 0.9, -D / 2 + 0.2, 6, 1.4, 0.15, '#f4efe2'), box(0, 0.6 + H - 0.9, -D / 2 + 0.28, 5.4, 0.9, 0.1, '#3f7fe0')); // 奥の掲示（地図）
+  return {
+    label: '集会所',
+    boxes: b,
+    height: H + 5,
+    footprint: { x0: -W / 2 - 0.6, x1: W / 2 + 0.6, z0: -D / 2 - 0.6, z1: D / 2 + 0.6 },
+    fires: [{ x: -W / 2 - 1.6, y: 0.5, z: D / 2 + 1.6 }, { x: W / 2 + 1.6, y: 0.5, z: D / 2 + 1.6 }],
+    spots: [
+      { x: 0, z: 1.0, fx: 0, fz: -D / 2, jobs: ['島民', '探検家', '大工', '料理人', '漁師', '農家'], label: '集会所の中', spread: 3.2 },
+      { x: 0, z: D / 2 + 3.5, fx: 0, fz: 0, jobs: ['島民', '探検家'], label: '集会所の前', spread: 2.4 },
+    ],
+  };
+}
+
+// 向こうの島のおみやげ（15日目）：光る石・桃色の花の枝・黒い石・小さな石の顔を、台にならべる
+function treasures() {
+  const b = [];
+  b.push(box(0, 0.9, 0, 6.4, 0.24, 2.4, WOOD_LIGHT));
+  for (const x of [-2.8, 2.8]) for (const z of [-0.9, 0.9]) b.push(box(x, 0.45, z, 0.3, 0.9, 0.3, WOOD_DARK));
+  // 光る石（水晶）
+  b.push(box(-2.2, 1.6, 0, 0.6, 1.2, 0.6, '#8ff2ff'), box(-1.75, 1.35, 0.25, 0.42, 0.75, 0.42, '#c8fbff'), box(-2.6, 1.3, -0.2, 0.36, 0.6, 0.36, '#5fd8f0'));
+  // 桃色の花の枝（花びん）
+  b.push(box(-0.6, 1.4, 0, 0.7, 0.8, 0.7, '#e9dfc6'), box(-0.6, 2.3, 0, 0.14, 1.2, 0.14, '#6b4426'));
+  for (const [x, y, z] of [[-0.9, 2.8, 0], [-0.3, 3.0, 0.1], [-0.6, 3.3, -0.1], [-1.0, 2.5, 0.2], [-0.2, 2.6, -0.2]]) b.push(box(x, y, z, 0.5, 0.4, 0.5, '#f6a5c0'));
+  // 黒い石（火山の石。ひびが光る）
+  b.push(box(0.9, 1.35, 0, 1.1, 0.7, 0.9, '#36313a'), box(0.9, 1.72, 0.1, 0.7, 0.06, 0.06, '#ff8a2a'), box(1.1, 1.5, 0.46, 0.06, 0.4, 0.04, '#ff6a1f'));
+  // 小さな石の顔
+  b.push(box(2.3, 1.55, 0, 0.8, 1.1, 0.7, '#8c8a83'), box(2.3, 2.2, 0, 0.9, 0.2, 0.8, '#6f6d67'), box(2.3, 1.75, 0.36, 0.5, 0.16, 0.04, '#5a5853'), box(2.3, 1.5, 0.38, 0.14, 0.3, 0.06, '#6f6d67'));
+  // 立て札
+  b.push(box(0, 0.8, 1.9, 0.15, 1.6, 0.15, WOOD_DARK), box(0, 1.7, 1.95, 1.8, 0.7, 0.12, '#f4efe2'));
+  return { label: 'おみやげ', boxes: b, height: 3.6, footprint: { x0: -3.4, x1: 3.4, z0: -1.4, z1: 2.2 }, spots: [{ x: 0, z: 3.6, fx: 0, fz: 0, jobs: ['島民', '探検家'], label: 'おみやげの前', spread: 2 }] };
+}
+
+export const BUILDING_TYPES = { hall, treasures, boat,  hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom, shops };
+export const BUILDING_LABELS = { hall: '集会所', treasures: 'おみやげ', boat: '小舟',  hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中', shops: '商店街' };
 
 // 広場のたき火（建物データではなく、島に最初からある）
 export function campfireBoxes() {

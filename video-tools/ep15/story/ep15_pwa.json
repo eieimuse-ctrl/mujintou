@@ -1,0 +1,110 @@
+{
+ "day": 15,
+ "roster": "../input/islanders.json",
+ "today": [
+  {
+   "id": "wolf.ryu.127",
+   "spot": "hall",
+   "anim": "cheer",
+   "text": "集会所の台に立って、向こうの島で見たことをみんなに伝えている"
+  },
+  {
+   "id": "kota_chumuri",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "「まず戻ろう」と言った探検隊。集会所で、次の準備を考えている"
+  },
+  {
+   "id": "aosuke_0308",
+   "spot": "hall",
+   "anim": "cheer",
+   "text": "向こうの島から持ち帰ったおみやげを、集会所の前に並べている"
+  },
+  {
+   "id": "moose.85881582",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "向こうの浜に野営地を残してきた。集会所で、次の拠点の話をしている"
+  },
+  {
+   "id": "tsuki5747",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "向こうの島のことを、みんなに伝えてまわっている"
+  },
+  {
+   "id": "gamisan71",
+   "spot": "hall",
+   "anim": "cheer",
+   "text": "探検隊のはなちゃん。集会所で、向こうの島の話をしている"
+  },
+  {
+   "id": "rino._.15",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "探検から帰ってきて、集会所で向こうの島の話をしている"
+  },
+  {
+   "id": "hukusimasan_vo_ba",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "探検から帰ってきて、集会所で向こうの島の話をしている"
+  },
+  {
+   "id": "onyankopunch",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "探検から帰ってきて、集会所で向こうの島の話をしている"
+  },
+  {
+   "id": "ayu.mu__8890",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "探検から帰ってきて、集会所で向こうの島の話をしている"
+  },
+  {
+   "id": "3o21_koki",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "探検から帰ってきて、集会所で向こうの島の話をしている"
+  },
+  {
+   "id": "akrfjmt417",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "探検から帰ってきて、集会所で向こうの島の話をしている"
+  },
+  {
+   "id": "_a9yk_2sub",
+   "spot": "hall",
+   "anim": "cheer",
+   "text": "自分の案でできた集会所で、話し合いを進めている"
+  },
+  {
+   "id": "marumegane4",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "集会所で、いろんな人の意見を聞いている"
+  },
+  {
+   "id": "ibu131313",
+   "spot": "hall",
+   "anim": "talk",
+   "text": "「みんなで行こう」と、集会所で話している"
+  },
+  {
+   "id": "yuridazo68",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "灯台の下から、向こうの島ののろしを見つめている。無線を作りたい"
+  },
+  {
+   "id": "ryuji_111",
+   "spot": "beach",
+   "anim": "work",
+   "text": "灯台の下で、望遠鏡で向こうの島の足あとの先をさがしている",
+   "tool": "scope"
+  }
+ ],
+ "missing": {}
+}
