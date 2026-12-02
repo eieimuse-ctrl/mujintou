@@ -3,16 +3,22 @@
  "roster": "../input/islanders.json",
  "today": [
   {
+   "id": "marumegane4",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "「爆速でみんなで巨大船作って行ってみる」。造船所で、大きな舟を組み立てている"
+  },
+  {
+   "id": "pqew314kaiko",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "「本格的な港作りたい」。造船所のとなりに、港の桟橋をつくりはじめた"
+  },
+  {
    "id": "guernica.0712",
    "spot": "shipyard",
    "anim": "work",
    "text": "クマといっしょに、大きな舟の丸太を運んでいる。「熊も連れてこうや🐻」"
-  },
-  {
-   "id": "rino._.15",
-   "spot": "shipyard",
-   "anim": "work",
-   "text": "みんなで向こうの島へ行く大舟を、造船所で組み立てている"
   },
   {
    "id": "ayu.mu__8890",
@@ -21,34 +27,136 @@
    "text": "大きな舟ができたら、操縦する。へさきで待っている"
   },
   {
-   "id": "pqew314kaiko",
+   "id": "gamisan71",
    "spot": "shipyard",
    "anim": "work",
-   "text": "造船所のとなりに、本格的な港をつくる計画を立てている"
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "yuyuka14",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "harumakigohan3",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "_harutography_",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "rino._.15",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "ibu131313",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "es7tpk",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "vienna.niki.osaka",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "sykyu_77",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大きな舟を、造船所で組み立てている"
+  },
+  {
+   "id": "kota_chumuri",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "浜でのろしを上げて、向こうの島に返事をした"
+  },
+  {
+   "id": "lx_0ta526",
+   "spot": "beach",
+   "anim": "cheer",
+   "text": "石の顔を浜にならべて「敵じゃないよ」と伝えた"
+  },
+  {
+   "id": "wolf.ryu.127",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "浜で、のろしと石の顔で返事をした。まずは、やりとりから"
+  },
+  {
+   "id": "hyuga_0619",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "浜で、のろしと石の顔で返事をした。まずは、やりとりから"
+  },
+  {
+   "id": "_a9yk_2sub",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "浜で、のろしと石の顔で返事をした。まずは、やりとりから"
+  },
+  {
+   "id": "squirrel.8193765",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "浜で、のろしと石の顔で返事をした。まずは、やりとりから"
+  },
+  {
+   "id": "puneyayu",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "浜で、のろしと石の顔で返事をした。まずは、やりとりから"
+  },
+  {
+   "id": "kaseiya0601",
+   "spot": "beach",
+   "anim": "idle",
+   "text": "浜で、のろしと石の顔で返事をした。まずは、やりとりから"
   },
   {
    "id": "pa_n1225",
    "spot": "balloon",
    "anim": "cheer",
-   "text": "熱気球で空へ。向こうの島から返ってきた「キラッ」を見た"
+   "text": "熱気球で向こうの島へ。のろしの正体は、温泉の湯気だった"
+  },
+  {
+   "id": "kamesyan_09",
+   "spot": "balloon",
+   "anim": "cheer",
+   "text": "「探検隊として先行して僕が確認にいきます！」。熱気球で、向こうの島の温泉を見つけた"
+  },
+  {
+   "id": "chocolatecookie1212",
+   "spot": "balloon",
+   "anim": "talk",
+   "text": "「少人数で行くのはどうですか？」。熱気球の少人数で、先に確かめてきた"
+  },
+  {
+   "id": "moose.85881582",
+   "spot": "balloon",
+   "anim": "talk",
+   "text": "「火事かもしれない」と思ったら、温泉の湯気だった"
   },
   {
    "id": "leop_ard5722",
    "spot": "balloon",
-   "anim": "talk",
-   "text": "熱気球から、向こうの島の人影を見つけた。住人かもしれない"
-  },
-  {
-   "id": "yuyuka14",
-   "spot": "balloon",
    "anim": "cheer",
-   "text": "熱気球に乗って、向こうの島に人がいるのを確かめた"
-  },
-  {
-   "id": "harumakigohan3",
-   "spot": "balloon",
-   "anim": "talk",
-   "text": "熱気球から帰ってきて、向こうの島の人の話をしている"
+   "text": "熱気球から、向こうの島をはっきり見た。温泉があった"
   },
   {
    "id": "mujintoudaitouryou",

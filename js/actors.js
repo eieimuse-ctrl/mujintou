@@ -500,12 +500,20 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       const g = new THREE.Group();
       g.name = 'farSmoke';
       const puffs = [];
+      // 16日目〜：熱気球から見ると、のろしは温泉の湯気だった（白い湯気と、岩に囲まれたお湯）
+      const steam = day >= 16;
       for (let k = 0; k < 12; k++) {
-        const m = new THREE.Mesh(unit, new THREE.MeshLambertMaterial({ color: k % 2 ? '#b4aebd' : '#9a94a4', transparent: true, opacity: 0.9, depthWrite: false }));
+        const m = new THREE.Mesh(unit, new THREE.MeshLambertMaterial({ color: steam ? (k % 2 ? '#f6f3ec' : '#e2ded6') : k % 2 ? '#b4aebd' : '#9a94a4', transparent: true, opacity: 0.9, depthWrite: false }));
         g.add(m);
         puffs.push(m);
       }
-      for (const [w, h, c] of [[2.2, 1.4, '#ff8a2a'], [1.2, 2.2, '#ffd27a']]) { const f = new THREE.Mesh(unit, new THREE.MeshBasicMaterial({ color: c })); f.position.set(0, gy + h / 2, 0); f.scale.set(w, h, w); g.add(f); }
+      const bx = (x, y, z, w, h, d, c, basic) => { const f = new THREE.Mesh(unit, basic ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); f.position.set(x, y, z); f.scale.set(w, h, d); g.add(f); };
+      if (!steam) for (const [w, h, c] of [[2.2, 1.4, '#ff8a2a'], [1.2, 2.2, '#ffd27a']]) bx(0, gy + h / 2, 0, w, h, w, c, true);
+      else {
+        bx(0, gy - 0.6, 0, 10, 2.0, 7.6, '#6e6a73'); // 岩の湯船
+        bx(0, gy + 0.45, 0, 7.6, 0.3, 5.2, '#62cfd8', true); bx(-1.4, gy + 0.62, 0.9, 2.6, 0.05, 1.3, '#bff3f3', true); // お湯
+        for (const [x, z, w, d, h] of [[-4.6, -2.8, 1.8, 1.6, 1.4], [4.4, -3.0, 2.0, 1.4, 1.2], [-4.8, 2.6, 1.6, 1.8, 1.1], [4.6, 2.9, 1.8, 1.6, 1.5], [0.4, -3.9, 2.4, 1.0, 1.0], [-0.6, 3.9, 2.2, 1.0, 1.2]]) bx(x, gy + h / 2 + 0.1, z, w, h, d, '#8a8692'); // まわりの岩
+      }
       g.position.set(sx, 0, sz);
       scene.add(g);
       farSmoke = { g, puffs, gy };
