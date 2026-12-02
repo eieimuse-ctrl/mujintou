@@ -393,6 +393,21 @@ def storm(base, t):
                     base = Image.alpha_composite(base, bl.filter(ImageFilter.GaussianBlur(1)))
     return base
 
+_scope = []
+def scope(base):
+    """望遠鏡でのぞいた画：丸の外を暗く（overlay の scope: [[開始, 終わり], …]）"""
+    if not _scope:
+        from PIL import ImageFilter
+        m = Image.new('L', (W, H), 255); dd = ImageDraw.Draw(m)
+        r, cx, cy = int(W * 0.47), W // 2, int(H * 0.5)
+        dd.ellipse([cx - r, cy - r, cx + r, cy + r], fill=0)
+        m = m.filter(ImageFilter.GaussianBlur(10))
+        dark = Image.new('RGBA', (W, H), (8, 6, 14, 255)); dark.putalpha(m)
+        ImageDraw.Draw(dark).ellipse([cx - r, cy - r, cx + r, cy + r], outline=(48, 40, 60, 255), width=16)
+        _scope.append(dark)
+    base.alpha_composite(_scope[0])
+    return base
+
 def compose_frame(i):
     out = os.path.join(COMP, f'f{i:05d}.jpg')
     if os.path.exists(out): return
@@ -400,6 +415,7 @@ def compose_frame(i):
     base = Image.open(os.path.join(FR, f'f{i:05d}.jpg')).convert('RGBA')
     if base.size != (W, H): base = base.resize((W, H), Image.LANCZOS)
     if O.get('storm'): base = storm(base, t)
+    if any(a <= t <= b for a, b in O.get('scope', [])): base = scope(base)
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     ppl = track.get(i, {})
     ppos = {k[5:]: v for k, v in ppl.items() if k.startswith('prop:')}  # 名前を付けた小道具の位置

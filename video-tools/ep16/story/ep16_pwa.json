@@ -1,0 +1,67 @@
+{
+ "day": 16,
+ "roster": "../input/islanders.json",
+ "today": [
+  {
+   "id": "guernica.0712",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "クマといっしょに、大きな舟の丸太を運んでいる。「熊も連れてこうや🐻」"
+  },
+  {
+   "id": "rino._.15",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "みんなで向こうの島へ行く大舟を、造船所で組み立てている"
+  },
+  {
+   "id": "ayu.mu__8890",
+   "spot": "shipyard",
+   "anim": "cheer",
+   "text": "大きな舟ができたら、操縦する。へさきで待っている"
+  },
+  {
+   "id": "pqew314kaiko",
+   "spot": "shipyard",
+   "anim": "work",
+   "text": "造船所のとなりに、本格的な港をつくる計画を立てている"
+  },
+  {
+   "id": "pa_n1225",
+   "spot": "balloon",
+   "anim": "cheer",
+   "text": "熱気球で空へ。向こうの島から返ってきた「キラッ」を見た"
+  },
+  {
+   "id": "leop_ard5722",
+   "spot": "balloon",
+   "anim": "talk",
+   "text": "熱気球から、向こうの島の人影を見つけた。住人かもしれない"
+  },
+  {
+   "id": "yuyuka14",
+   "spot": "balloon",
+   "anim": "cheer",
+   "text": "熱気球に乗って、向こうの島に人がいるのを確かめた"
+  },
+  {
+   "id": "harumakigohan3",
+   "spot": "balloon",
+   "anim": "talk",
+   "text": "熱気球から帰ってきて、向こうの島の人の話をしている"
+  },
+  {
+   "id": "mujintoudaitouryou",
+   "spot": "plaza",
+   "anim": "cheer",
+   "text": "熱気球の前で「大統領選しませんか？？？？？」と呼びかけている"
+  },
+  {
+   "id": "goatl.oll",
+   "spot": "plaza",
+   "anim": "talk",
+   "text": "大統領のとなりで「大統領なりたいのが見え見えで草」とツッコんでいる（仲良し）"
+  }
+ ],
+ "missing": {}
+}

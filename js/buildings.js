@@ -659,8 +659,71 @@ function treasures() {
   return { label: 'おみやげ', boxes: b, height: 3.6, footprint: { x0: -3.4, x1: 3.4, z0: -1.4, z1: 2.2 }, spots: [{ x: 0, z: 3.6, fx: 0, fz: 0, jobs: ['島民', '探検家'], label: 'おみやげの前', spread: 2 }] };
 }
 
-export const BUILDING_TYPES = { hall, treasures, boat,  hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom, shops };
-export const BUILDING_LABELS = { hall: '集会所', treasures: 'おみやげ', boat: '小舟',  hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中', shops: '商店街' };
+
+// 熱気球（16日目・いいね1500のご褒美）：広場の上に、ロープでつないで浮かべる。fly: true は動画で飛ばす形（ロープなし、かごの底が原点）
+function balloon({ fly = false } = {}) {
+  const b = [];
+  const Y = fly ? 0 : 7.0; // かごの底の高さ
+  if (!fly) {
+    b.push(box(0, 0.12, 0, 4.2, 0.24, 2.6, WOOD_LIGHT), box(0, 0.12, 0, 2.6, 0.24, 4.2, WOOD_LIGHT)); // 発着の板
+    b.push(box(0, 0.5, 0, 0.6, 0.8, 0.6, WOOD_DARK), box(0, Y / 2, 0, 0.14, Y, 0.14, '#d8c08a')); // 杭と、つなぎのロープ
+    for (const [x, z] of [[-1.9, 1.9], [1.9, -1.9]]) b.push(box(x, 0.35, z, 0.7, 0.5, 0.7, '#9a9ca3')); // 重しの石
+  }
+  // かご
+  b.push(box(0, Y + 0.8, 0, 3.4, 1.6, 3.4, '#a8794a'), box(0, Y + 0.8, 0, 3.46, 0.26, 3.46, '#8a5a34'), box(0, Y + 1.66, 0, 3.7, 0.22, 3.7, '#6e4a2c'));
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.push(box(sx * 1.55, Y + 3.0, sz * 1.55, 0.1, 2.6, 0.1, '#d8c08a')); // ロープ
+  b.push(box(0, Y + 3.1, 0, 0.9, 0.5, 0.9, '#5b5f68'), box(0, Y + 3.6, 0, 0.45, 0.6, 0.45, '#ffb040'), box(0, Y + 3.9, 0, 0.25, 0.4, 0.25, '#ffe27a')); // バーナーと炎
+  // 球皮：横じまの帯と、四方の縦じま
+  const R = [1.5, 2.6, 3.5, 4.3, 4.9, 5.3, 5.55, 5.6, 5.5, 5.2, 4.7, 4.0, 3.0, 1.8];
+  const BAND = ['#e8475f', '#e8475f', '#f6d34a', '#f6d34a', '#fff7e8', '#fff7e8', '#3f9fe0', '#3f9fe0', '#e8475f', '#e8475f', '#f6d34a', '#fff7e8', '#3f9fe0', '#e8475f'];
+  const y0 = Y + 4.3;
+  R.forEach((r, k) => {
+    const y = y0 + k + 0.5, c = BAND[k], st = c === '#fff7e8' ? '#e8475f' : '#fff7e8';
+    b.push(box(0, y, 0, 2 * r, 1.02, 2 * r * 0.62, c), box(0, y, 0, 2 * r * 0.62, 1.02, 2 * r, c), box(0, y, 0, 2 * r * 0.86, 1.02, 2 * r * 0.86, c));
+    if (r > 2.5) for (const [x, z, w, d] of [[r - 0.02, 0, 0.1, 1.0], [-r + 0.02, 0, 0.1, 1.0], [0, r - 0.02, 1.0, 0.1], [0, -r + 0.02, 1.0, 0.1]]) b.push(box(x, y, z, w, 1.02, d, st));
+  });
+  b.push(box(0, y0 + R.length + 0.2, 0, 2.2, 0.4, 2.2, '#e8475f'), box(0, y0 + R.length + 0.5, 0, 1.0, 0.3, 1.0, '#c0392f'));
+  return {
+    label: '熱気球', boxes: b, height: y0 + R.length + 0.7,
+    footprint: fly ? { x0: -1.8, x1: 1.8, z0: -1.8, z1: 1.8 } : { x0: -2.2, x1: 2.2, z0: -2.2, z1: 2.2 },
+    spots: fly ? [] : [{ x: 0, z: 3.6, fx: 0, fz: 0, jobs: ['島民', '探検家'], label: '熱気球の下' }],
+  };
+}
+
+// 造船所（16日目）：みんなで渡る大きな舟を、浜で組み立てている途中。へさき（+z）は海の方
+function shipyard() {
+  const b = [];
+  const L = 26;
+  for (let z = -11; z <= 11; z += 4) b.push(box(0, 0.45, z, 3.0, 0.9, 1.0, WOOD_DARK)); // 船台
+  b.push(box(0, 1.3, 0, 1.0, 0.8, L - 2, WOOD)); // 竜骨
+  b.push(box(0, 2.0, L / 2 - 0.3, 0.9, 1.2, 1.8, WOOD), box(0, 4.4, L / 2 + 0.4, 0.9, 4.6, 0.9, WOOD), box(0, 7.0, L / 2 + 0.8, 0.7, 1.4, 0.7, WOOD_DARK)); // へさきの柱
+  b.push(box(0, 4.0, -L / 2 + 0.4, 0.9, 5.4, 0.9, WOOD), box(0, 6.9, -L / 2 + 0.4, 2.6, 0.5, 0.7, WOOD_DARK)); // ともの柱
+  const half = (z) => 1.0 + 3.6 * (1 - (z / (L / 2 + 1)) ** 2); // 舟の幅（半分）
+  for (let z = -10; z <= 10; z += 2.5) {
+    const w = half(z);
+    b.push(box(0, 1.85, z, 2 * (w - 0.7), 0.35, 0.5, WOOD_LIGHT)); // 肋材の底
+    for (const s of [-1, 1]) b.push(box(s * (w - 0.55), 2.35, z, 1.3, 0.9, 0.5, WOOD_LIGHT), box(s * w, 4.6, z, 0.5, 3.8, 0.5, WOOD_LIGHT)); // 肋材（曲がり）
+  }
+  const wm = half(0);
+  for (const s of [-1, 1]) {
+    b.push(box(s * wm, 6.6, -1.5, 0.45, 0.4, 17, WOOD_DARK)); // ふちの材（途中まで）
+    b.push(box(s * (wm - 0.2), 2.6, -1.5, 0.22, 1.2, 16, '#c79a62'), box(s * (wm - 0.08), 3.7, -2.5, 0.22, 1.0, 12, '#b98952'), box(s * (wm - 0.04), 4.7, -4, 0.22, 0.9, 7, '#c79a62')); // 張りかけの板
+    for (const z of [-10, -4, 2, 8]) b.push(box(s * (wm + 2.3), 3.6, z, 0.35, 7.2, 0.35, WOOD_DARK)); // 足場の柱
+    b.push(box(s * (wm + 2.3), 5.2, -1, 1.5, 0.25, 20, WOOD)); // 足場の板
+  }
+  b.push(box(-9, 0.5, -7, 1.8, 1.0, 4.2, WOOD_LIGHT), box(-9, 1.2, -7, 1.8, 0.4, 3.6, '#c79a62')); // 板の山
+  for (let k = 0; k < 3; k++) b.push(box(9.2, 0.4 + k * 0.62, -8 + (k % 2) * 0.3, 1.0, 0.6, 5.0, k % 2 ? '#8a5a34' : '#7a4f2c')); // 丸太
+  b.push(box(-8.4, 1.3, 9.5, 0.3, 2.6, 0.3, WOOD_DARK), box(-8.4, 2.5, 9.5, 2.6, 1.0, 0.15, WHITE), box(-8.4, 2.5, 9.6, 2.2, 0.32, 0.1, RED)); // 看板
+  b.push(box(0.5, 8.0, L / 2 + 0.8, 1.1, 0.7, 0.1, RED)); // へさきの旗
+  return {
+    label: '造船所', boxes: b, height: 8.4,
+    footprint: { x0: -10, x1: 10, z0: -L / 2 - 1, z1: L / 2 + 1.4 },
+    spots: [{ x: 8, z: 2, fx: 0, fz: 2, jobs: ['大工', '島民', '探検家', '漁師'], label: '造船所', spread: 3.5 }, { x: -8, z: -2, fx: 0, fz: -2, jobs: ['大工', '島民', '農家', '料理人'], label: '造船所', spread: 3.5 }],
+  };
+}
+
+export const BUILDING_TYPES = { balloon, shipyard, hall, treasures, boat,  hut, field, pier, watchtower, still, ruins, workshop, bigcrate, bigfield, bearhouse, stage, lighthouse, cave, dorm, ranch, cafe, caveroom, shops };
+export const BUILDING_LABELS = { balloon: '熱気球', shipyard: '造船所', hall: '集会所', treasures: 'おみやげ', boat: '小舟',  hut: '小屋', field: '畑', pier: '桟橋', watchtower: '見張り台', still: '蒸留装置', ruins: '昔の住人の跡', workshop: '石の作業場', bigcrate: '大きな木箱', bigfield: '大きな畑', bearhouse: 'クマの家', stage: 'ステージ', lighthouse: '灯台', cave: '洞窟', dorm: 'みんなの宿舎', ranch: '牧場', cafe: 'カフェ', caveroom: '洞窟の中', shops: '商店街' };
 
 // 広場のたき火（建物データではなく、島に最初からある）
 export function campfireBoxes() {
