@@ -35,6 +35,15 @@
     return { x: xa + (xb - xa) * u, z: za + (zb - za) * u, y: (pr.y ?? 0.1) + Math.sin(t * 2.1) * 0.18, th: Math.atan2(dx, dz) };
   };
   const ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  // 熱気球：path: [[t, x, z, y], …]（y を省くと地面）。ゆっくり揺れる
+  const balloonPose = (pr, t) => {
+    const P = pr.path; let k = 0; while (k < P.length - 2 && t > P[k + 1][0]) k++;
+    const A = P[k], B = P[Math.min(k + 1, P.length - 1)];
+    const u = ease((t - A[0]) / Math.max(0.01, B[0] - A[0]));
+    const ya = A[3] ?? yAt(A[1], A[2]), yb = B[3] ?? yAt(B[1], B[2]);
+    const air = Math.min(1, Math.max(0, (ya + (yb - ya) * u - yAt(A[1], A[2])) / 3)); // 地面にいる間は揺れない
+    return { x: A[1] + (B[1] - A[1]) * u + Math.sin(t * 0.9) * 0.25 * air, y: ya + (yb - ya) * u + Math.sin(t * 1.3) * 0.3 * air, z: A[2] + (B[2] - A[2]) * u + Math.cos(t * 0.8) * 0.25 * air };
+  };
   const hash01 = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; };
 
   let S = null; // 解釈ずみの台本
@@ -102,7 +111,7 @@
     const resolve = (r, t) => {
       if (!r) return null;
       if (Array.isArray(r)) return { x: r[0], z: r[1], y: yAt(r[0], r[1]) };
-      if (Array.isArray(r.xz)) return { x: r.xz[0], z: r.xz[1], y: yAt(r.xz[0], r.xz[1]) + (r.up || 0) }; // 地面からの高さつきの位置
+      if (Array.isArray(r.xz)) return { x: r.xz[0], z: r.xz[1], y: r.y ?? yAt(r.xz[0], r.xz[1]) + (r.up || 0) }; // 地面からの高さつきの位置（y を書けば、その高さ）
       let base, g;
       if (typeof r.rel === 'string' && r.rel.startsWith('g:')) { g = G.get(r.rel.slice(2)) || firstG; base = g.at(0); }
       else if (slot.has(r.rel) && t != null && keys.has(r.rel)) { const s2 = stateOf(r.rel, t); g = s2.g || firstG; base = s2; }
@@ -143,6 +152,7 @@
         if (k.torch !== undefined) st.torch = k.torch;
         if (k.boat !== undefined) st.boat = k.boat; // 舟に乗る（true のあいだ、位置は舟の上の seat）
         if (k.seat) st.seat = k.seat;
+        if (k.balloon !== undefined) st.balloon = k.balloon; // 熱気球に乗る（true のあいだ、位置はかごの中の seat）
         if (k.ride !== undefined) st.ride = k.ride; // クマの背中に乗る（true のあいだ、位置はクマの上）
         if (k.face) st.face = k.face;
       }
@@ -160,7 +170,7 @@
       else if (st.face && st.face.at) { const q = resolve(st.face.at, t); dx = q.x - p.x; dz = q.z - p.z; }
       else if (st.face === 'left') { dx = -g.Tg.x; dz = -g.Tg.z; }
       else if (st.face === 'right') { dx = g.Tg.x; dz = g.Tg.z; }
-      return { x: p.x, z: p.z, g, dx, dz, anim: walking ? st.moveAnim : st.anim, frame: walking ? null : st.frame, hide: st.hide, torch: st.torch, ride: st.ride, boat: st.boat, seat: st.seat, lift: walking ? 0 : st.lift || 0 };
+      return { x: p.x, z: p.z, g, dx, dz, anim: walking ? st.moveAnim : st.anim, frame: walking ? null : st.frame, hide: st.hide, torch: st.torch, ride: st.ride, boat: st.boat, balloon: st.balloon, seat: st.seat, lift: walking ? 0 : st.lift || 0 };
     };
     const posAt = (id, t) => { const s = stateOf(id, t); return { x: s.x, z: s.z }; };
     function moving(st, t) {
@@ -451,6 +461,7 @@
           if (b.leg != null) m.userData.leg = b.leg, m.userData.y = b.p[1];
           inner.add(m);
         }
+        if (pr.carry) inner.add(boxMesh(-0.2, 4.55, 0, 0.9, 0.9, 5.4, '#8a5a34'), boxMesh(-0.2, 4.55, 2.72, 0.94, 0.94, 0.08, '#d9b27a'), boxMesh(-0.2, 4.55, -2.72, 0.94, 0.94, 0.08, '#d9b27a')); // 背中に丸太
         inner.scale.setScalar(pr.size || 1);
         g.add(inner);
         parts.push(inner);
@@ -493,6 +504,53 @@
         inner.scale.setScalar(pr.size || 1);
         g.add(inner);
         parts.push(inner);
+      } else if (pr.type === 'balloon') {
+        // 熱気球（buildings.js の balloon({ fly: true })）。乗る人は acts の balloon: true と seat: [x, z]
+        const def = (window.__BUILD_DEFS || {})[pr.kind || 'balloonfly'];
+        const inner = new GroupC();
+        for (const b of def.boxes) inner.add(boxMesh(b.p[0], b.p[1], b.p[2], b.s[0], b.s[1], b.s[2], b.c));
+        inner.scale.setScalar(pr.size || 1);
+        g.add(inner);
+        parts.push(inner);
+      } else if (pr.type === 'flash' || pr.type === 'figure') {
+        // flash：遠くで光る合図（キラッ）。blinks: [[t, 長さ], …]。screen：画面の高さに対する大きさ
+        // figure：影絵の人（手をふる）。far: true なら向こうの島の地面に立つ
+        let SpC = null;
+        scene.traverse((o) => { if (!SpC && o.isSprite) SpC = o; });
+        const cv = document.createElement('canvas');
+        if (pr.type === 'flash') {
+          cv.width = cv.height = 64;
+          const x2 = cv.getContext('2d'), gr = x2.createRadialGradient(32, 32, 0, 32, 32, 32);
+          gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.18, 'rgba(255,250,210,1)'); gr.addColorStop(0.45, 'rgba(255,220,120,0.45)'); gr.addColorStop(1, 'rgba(255,200,80,0)');
+          x2.fillStyle = gr; x2.fillRect(0, 0, 64, 64);
+          x2.fillStyle = 'rgba(255,255,255,0.95)'; x2.fillRect(30, 0, 4, 64); x2.fillRect(0, 30, 64, 4);
+        } else {
+          cv.width = 36; cv.height = 24;
+          const x2 = cv.getContext('2d'), px = (x, y, w, h, c) => { x2.fillStyle = c; x2.fillRect(x, y, w, h); };
+          for (const f of [0, 1]) {
+            const o = f * 18, C = pr.color || '#1d1828';
+            px(o + 3, 5, 12, 1, C); px(o + 6, 2, 6, 3, C); // 麦わら帽子のかげ
+            px(o + 6, 6, 6, 4, C); px(o + 7, 10, 4, 1, C); // 頭
+            px(o + 5, 11, 8, 6, C); // 体
+            px(o + 6, 17, 2, 6, C); px(o + 10, 17, 2, 6, C); // 脚
+            px(o + 3, 11, 2, 5, C); // 下ろした腕
+            if (f === 0) { px(o + 13, 4, 2, 8, C); px(o + 13, 3, 3, 2, C); } else { px(o + 13, 10, 2, 2, C); px(o + 15, 6, 2, 5, C); px(o + 15, 5, 2, 1, C); } // ふる腕
+          }
+        }
+        const tex = new SpC.material.map.constructor(cv);
+        tex.magFilter = 1003; tex.minFilter = 1003; tex.needsUpdate = true;
+        if (SpC.material.map.colorSpace) tex.colorSpace = SpC.material.map.colorSpace;
+        if (pr.type === 'figure') { tex.repeat.set(0.5, 1); }
+        const m = new SpC.material.constructor({ map: tex, transparent: true, depthWrite: false, depthTest: pr.type === 'figure', ...(pr.type === 'flash' ? { blending: 2 } : {}) });
+        const sp = new SpC.constructor(m);
+        sp.renderOrder = 9;
+        sp.center.set(0.5, pr.type === 'figure' ? 0 : 0.5);
+        g.position.set(P0.x, 0, P0.z);
+        const far = a.actors.far;
+        const gy = pr.far && far ? Math.max(0.45, far.heightAt(P0.x, P0.z)) : yAt(P0.x, P0.z);
+        sp.position.set(0, gy + (pr.up || 0), 0);
+        if (pr.type === 'figure') sp.scale.set(2.9 * (pr.size || 1), 3.9 * (pr.size || 1), 1);
+        g.add(sp); parts.push(sp);
       } else if (pr.type === 'marks') {
         // 足あと：marks: [[x, z], …] を t0〜t1 で順に見せる。y を書けば、その高さ（地形の無い所）
         g.position.set(0, 0, 0); g.rotation.y = 0;
@@ -582,6 +640,20 @@
         Q.g.rotation.y = b.th;
         Q.parts[0].rotation.z = Math.sin(t * 1.7) * 0.05;
         Q.parts[0].rotation.x = Math.sin(t * 1.2 + 1) * 0.035;
+      } else if (pr.type === 'balloon') {
+        const b = balloonPose(pr, t);
+        Q.g.position.set(b.x, b.y, b.z);
+        Q.parts[0].rotation.z = Math.sin(t * 0.7) * 0.02;
+      } else if (pr.type === 'flash') {
+        let on = 0;
+        for (const [a0, d0] of pr.blinks || []) if (t >= a0 && t <= a0 + d0) on = Math.max(on, Math.sin(Math.PI * (t - a0) / d0));
+        const sp = Q.parts[0], fovR = (cam.fov * Math.PI) / 180, dist = cam.position.distanceTo(sp.getWorldPosition(tmp));
+        const sz = (pr.screen || 0.08) * 2 * Math.tan(fovR / 2) * dist * on * (1 + 0.15 * Math.sin(t * 40));
+        sp.scale.set(sz, sz, 1); sp.visible = on > 0.02;
+        sp.material.rotation = t * 1.5;
+      } else if (pr.type === 'figure') {
+        const sp = Q.parts[0], f = Math.floor(t * (pr.wave || 5)) % 2;
+        sp.material.map.offset.set(f * 0.5, 0);
       } else if (pr.type === 'marks') {
         const n = Q.parts.length;
         Q.parts.forEach((m, k) => { m.visible = t >= pr.t0 + (k * (pr.t1 - pr.t0)) / n; });
@@ -642,6 +714,7 @@
     // クマ（props3d の beast）の位置と向き：道すじ path を時刻で補間
     const beastPr = (story.props3d || []).find((p) => p.type === 'beast' && p.model !== 'sheep');
     const boatPr = (story.props3d || []).find((p) => p.type === 'boat');
+    const balloonPr = (story.props3d || []).find((p) => p.type === 'balloon');
     const beastAt = (t) => {
       const P = beastPr.path; let k = 0; while (k < P.length - 2 && t > P[k + 1][0]) k++;
       const [ta, xa, za] = P[k], [tb, xb, zb] = P[Math.min(k + 1, P.length - 1)];
@@ -656,6 +729,10 @@
       if (s.boat && boatPr) {
         const t = window.__filmT || 0, b = boatPose(boatPr, t), c = Math.cos(b.th), sn = Math.sin(b.th), [sx, sz] = s.seat || [0, 0];
         return { x: b.x + sx * c + sz * sn, y: b.y + 0.95, z: b.z - sx * sn + sz * c, dx: sn, dz: c, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: s.torch };
+      }
+      if (s.balloon && balloonPr) {
+        const b = balloonPose(balloonPr, window.__filmT || 0), [sx, sz] = s.seat || [0, 0];
+        return { x: b.x + sx, y: b.y + 0.3, z: b.z + sz, dx: s.dx, dz: s.dz, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: false };
       }
       if (s.ride && beastPr) {
         const t = window.__filmT || 0, b = beastAt(t), step = Math.floor(t * 8) % 2 && (b.dx || b.dz) ? 0.12 : 0;
