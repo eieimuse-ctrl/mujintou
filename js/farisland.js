@@ -8,6 +8,8 @@ import { makeFastNoise2D, hash3, hash01 } from './rng.js';
 import { terrainAtlas, voxelTexture, ATLAS_ROWS } from './pixelart.js';
 
 export const FAR_CENTER = { x: 1890, z: -1380 };
+// ジャングルの奥の温泉（島の中心からの位置）。15日目に「のろし」に見えたのは、この湯気（16日目に熱気球から分かった）
+export const ONSEN = { x: -0.42 * 420, z: -0.2 * 420 };
 export const FAR_SEED = 20261130;
 const N = 420; // マス数（いまの島は 384）
 const CELL = 2;
@@ -194,6 +196,7 @@ export function addFarIsland(scene) {
   const vox = (x, y, z, w, hh, d, c) => boxes.push([x, y, z, w, hh, d, c]);
   const deco = (i, j, y, b, roll, r2, r3) => {
     const x = (i - N / 2 + 0.5) * CELL + (r2 - 0.5) * 0.8, z = (j - N / 2 + 0.5) * CELL + (r3 - 0.5) * 0.8;
+    if ((x - ONSEN.x) ** 2 + (z - ONSEN.z) ** 2 < 120) return; // ジャングルの奥の温泉のまわりは、ひらけている
     const s = 0.8 + r2 * 0.6, va = Math.floor(r3 * 4);
     if (b === B.JUNGLE) {
       if (roll < 0.17) { // 大きなジャングルの木（つたが垂れる）

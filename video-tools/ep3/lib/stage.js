@@ -551,6 +551,22 @@
         sp.position.set(0, gy + (pr.up || 0), 0);
         if (pr.type === 'figure') sp.scale.set(2.9 * (pr.size || 1), 3.9 * (pr.size || 1), 1);
         g.add(sp); parts.push(sp);
+      } else if (pr.type === 'smoke') {
+        // 浜ののろし：焚き火と、立ちのぼる煙（t0 で火がつく）
+        g.add(boxMesh(0, 0.25, 0, 2.2, 0.5, 2.2, '#5b5f68'), boxMesh(0, 0.8, 0, 1.4, 0.8, 1.4, '#7a4f2c'));
+        const fire = boxMesh(0, 1.5, 0, 0.9, 1.2, 0.9, '#ff9a2e'), core = boxMesh(0, 1.8, 0, 0.5, 0.9, 0.5, '#ffe08a');
+        g.add(fire, core); parts.push(fire, core);
+        for (let k = 0; k < 14; k++) { const m = boxMesh(0, 0, 0, 1, 1, 1, k % 2 ? '#b4aebd' : '#9a94a4'); m.userData.k = k; g.add(m); parts.push(m); }
+      } else if (pr.type === 'heads') {
+        // 石の顔を、浜に一列にならべる：heads: [[x, z], …] を t0〜t1 で順に（顔は rot の向き）
+        g.position.set(0, 0, 0); g.rotation.y = 0;
+        for (const [x, z] of pr.heads) {
+          const m = new GroupC();
+          m.add(boxMesh(0, 0.8, 0, 1.0, 1.6, 0.8, '#8d8a86'), boxMesh(0, 1.55, 0.05, 1.1, 0.25, 0.9, '#77736f'));
+          m.add(boxMesh(-0.25, 1.15, 0.41, 0.22, 0.14, 0.04, '#2a2624'), boxMesh(0.25, 1.15, 0.41, 0.22, 0.14, 0.04, '#2a2624'), boxMesh(0, 0.9, 0.45, 0.18, 0.4, 0.12, '#77736f'), boxMesh(0, 0.5, 0.41, 0.4, 0.1, 0.04, '#2a2624'));
+          m.position.set(x, yAt(x, z) - 0.05, z); m.rotation.y = ((pr.rot || 0) * Math.PI) / 180; m.scale.setScalar(pr.size || 1); m.visible = false;
+          g.add(m); parts.push(m);
+        }
       } else if (pr.type === 'marks') {
         // 足あと：marks: [[x, z], …] を t0〜t1 で順に見せる。y を書けば、その高さ（地形の無い所）
         g.position.set(0, 0, 0); g.rotation.y = 0;
@@ -654,6 +670,22 @@
       } else if (pr.type === 'figure') {
         const sp = Q.parts[0], f = Math.floor(t * (pr.wave || 5)) % 2;
         sp.material.map.offset.set(f * 0.5, 0);
+      } else if (pr.type === 'smoke') {
+        const lit = t >= pr.t0, [fire, core, ...puffs] = Q.parts;
+        fire.visible = core.visible = lit;
+        fire.scale.y = 1.2 * (0.85 + 0.25 * Math.abs(Math.sin(t * 9)));
+        for (const m of puffs) {
+          const k = m.userData.k, age = t - pr.t0 - k * 0.14;
+          m.visible = lit && age > 0;
+          if (!m.visible) continue;
+          const u = ((age * 0.42) + 0) % 1, H = pr.h || 18;
+          const sc = (0.9 + u * 3.0) * (1 - Math.max(0, u - 0.85) / 0.15 * 0.9);
+          m.position.set(Math.sin(k * 1.7 + t) * 0.4 + u * u * (pr.wind || 3), 2.2 + u * H, Math.cos(k * 2.3) * 0.4);
+          m.scale.set(sc, sc * 0.8, sc);
+        }
+      } else if (pr.type === 'heads') {
+        const n = Q.parts.length;
+        Q.parts.forEach((m, k) => { const a0 = pr.t0 + (k * (pr.t1 - pr.t0)) / n; m.visible = t >= a0; const e = Math.min(1, (t - a0) / 0.25); m.scale.setScalar((pr.size || 1) * (e < 1 ? 0.5 + 0.5 * e + 0.15 * Math.sin(e * Math.PI) : 1)); });
       } else if (pr.type === 'marks') {
         const n = Q.parts.length;
         Q.parts.forEach((m, k) => { m.visible = t >= pr.t0 + (k * (pr.t1 - pr.t0)) / n; });
