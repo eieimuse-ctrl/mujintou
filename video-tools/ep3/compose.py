@@ -414,8 +414,8 @@ def board(base, B, t):
     x0, y0, x1, y1 = 50, 150, W - 50, 1120
     d.rounded_rectangle([x0 - 14, y0 - 14, x1 + 14, y1 + 14], 26, fill=(122, 82, 46, 255))
     d.rounded_rectangle([x0, y0, x1, y1], 18, fill=(30, 58, 46, 246))
-    d.rounded_rectangle([x0 + 24, y0 + 22, x0 + 430, y0 + 112], 40, fill=(255, 214, 74, 255))
-    d.text((x0 + 52, y0 + 30), '豆知識だよ！', font=font(58, True), fill=(40, 30, 20))
+    d.rounded_rectangle([x0 + 24, y0 + 22, x0 + 300, y0 + 112], 40, fill=(255, 214, 74, 255))
+    d.text((x0 + 52, y0 + 30), B.get('title', '豆知識'), font=font(58, True), fill=(40, 30, 20))
     st = B.get('steps', [])
     n = sum(1 for a in st if t >= a)
     cx, by, sc = W // 2, 960, 1.0
