@@ -195,12 +195,12 @@ def caption(img, d, text, y, size, fill, alpha=1.0):
     """中央の縁取り文字（つかみ・…1人足りない・あと◯人 など）"""
     stroke_center(img, d, text, y, size, fill)
 
-def title_badge(img, d, text, t, a, b):
+def title_badge(img, d, text, t, a, b, yc=430):
     """大きな「◯日目」バッジ（つかみ）。入りで少し弾む"""
     u = min(1, (t - a) / 0.25)
     sc = 0.7 + 0.3 * (1 - (1 - u) ** 3) + (0.06 * (1 - u) if u < 1 else 0)
     fs = int(120 * sc); w = int(text_w(d, text, fs, True)) + 110; h = int(fs * 1.5)
-    x0, y0 = W // 2 - w // 2, 430 - h // 2
+    x0, y0 = W // 2 - w // 2, yc - h // 2
     d.rounded_rectangle([x0, y0, x0 + w, y0 + h], 40, fill=(244, 196, 64), outline=INK, width=8)
     draw_text(img, d, W / 2 - (w - 110) / 2, y0 + h / 2 - fs * 0.72, text, fs, INK, black=True)
 
@@ -463,7 +463,7 @@ def check_captions(caps):
 
 def compose_frame(i):
     global _CAPCHECK
-    if _CAPCHECK: _CAPCHECK = False; check_captions(O.get('captions', []))
+    if _CAPCHECK: _CAPCHECK = False; check_captions(O.get('captions', []) + [{**c, 'y': c.get('y', 430), 'size': 150, 'color': 1} for c in O.get('titles', [])])  # 「◯日目」の大きな帯もふくめて
     out = os.path.join(COMP, f'f{i:05d}.jpg')
     if os.path.exists(out): return
     t = i / FPS
@@ -531,7 +531,7 @@ def compose_frame(i):
         y0 = big_tag(layer, d, X, Y, NAMES.get(s['who'], s['who']), s['who'], O.get('commenters', {}).get(s['who']))
         if s.get('bubble'): bubble(layer, d, X, y0, s['bubble'])
     for c in O.get('titles', []):
-        if c['from'] <= t <= c['to']: title_badge(layer, d, c['text'], t, c['from'], c['to'])
+        if c['from'] <= t <= c['to']: title_badge(layer, d, c['text'], t, c['from'], c['to'], c.get('y', 430))
     if O.get('tally') and O['tally']['from'] <= t <= O['tally']['to']: tally(layer, d, O['tally'], t)
     for L in O.get('likebars', []):
         if L['from'] <= t <= L['to']: likebar(layer, d, L, t)
