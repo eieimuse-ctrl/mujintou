@@ -190,7 +190,7 @@ function pixelTexture(canvas) {
 }
 
 // drifters: 漂流者（data.js の正規化済み）、drifts: その場所と揺れ方（drift.js の layoutDrifters。drifters と同じ並び）
-export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, farIsland = false, stages = [], day = 1, night = null }) {
+export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, farIsland = false, stages = [], day = 1, night = null, onFar = null }) {
   let featured = null; // 鑑賞モード：舞台の出演者は名札を必ず出す
   let labelsOn = true; // 名札の表示（ボタンで消せる。消していても、選んだ人の名札は出す）
   const bubbleTex = {};
@@ -372,7 +372,8 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   const islSet = new Set(actors);
 
   // ---- 行方不明（data.js の missing）：森の奥に浮かぶ「？」と、そこへ続く足跡 ----
-  const groundAt = (x, z) => Math.max(0.45, (heightAt && heightAt(x, z)) || 0);
+  let far = null; // 海の向こうの島（ensureFar で作る）
+  const groundAt = (x, z) => (x > 1000 && far ? Math.max(0.45, far.heightAt(x, z)) : Math.max(0.45, (heightAt && heightAt(x, z)) || 0)); // 向こうの島では、その地面
   const qTex = pixelTexture(questionCanvas());
   const stepGeo = new THREE.CircleGeometry(0.42, 8);
   stepGeo.rotateX(-Math.PI / 2);
@@ -459,7 +460,6 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   });
 
   // ---- 海の向こうの島影（13日目〜）：灯台のむこう、日がのぼる方角の水平線に、うっすら ----
-  let far = null;
   let farSmoke = null; // 向こうの島ののろし（15日目〜）
   const farEnabled = !!farIsland && day >= 14;
   // 14日目〜：探検隊が上陸した、いまの島と同じつくりの大きな島（js/farisland.js）。
@@ -467,6 +467,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   function ensureFar() {
     if (far || !farEnabled) return far;
     far = addFarIsland(scene);
+    if (onFar) try { onFar(far); } catch (e) { console.warn(e); }
     // 探検隊の野営地（小舟・テント・焚き火・だれかの足あと）。上陸した浜に
     const L = FAR_LANDING, c = new THREE.Group();
     c.name = 'farCamp';
@@ -620,13 +621,24 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
 
   // きょうの行動：その場所でその動きを続ける（ときどき向きを変える程度）
   const todayState = {};
-  function todayPose(a, td) {
-    todayState.x = td.x;
-    todayState.z = td.z;
-    todayState.y = td.up != null ? td.up : groundAt(td.x, td.z);
-    todayState.dx = td.dx;
-    todayState.dz = td.dz;
-    todayState.anim = td.anim;
+  // きょうの行動：roam があれば、その場所のまわりを自由に歩く（立ち止まって行動 → 次の場所へ歩く、をくり返す）
+  const h01 = (n) => { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  function roamAt(a, td, tMs) {
+    const SEG = 9, WALK = 3.5, t = tMs / 1000 + (a.seed % 97) * 0.83, k = Math.floor(t / SEG), u = t - k * SEG;
+    const pt = (n) => { const r = td.roam * Math.sqrt(h01(a.seed * 7.1 + n * 3.7)), th = h01(a.seed * 3.3 + n * 5.9) * Math.PI * 2; return [td.x + Math.cos(th) * r, td.z + Math.sin(th) * r]; };
+    const [x0, z0] = pt(k), [x1, z1] = pt(k + 1);
+    if (u < SEG - WALK) return { x: x0, z: z0, dx: x1 - x0, dz: z1 - z0, walk: false };
+    const f = (u - (SEG - WALK)) / WALK;
+    return { x: x0 + (x1 - x0) * f, z: z0 + (z1 - z0) * f, dx: x1 - x0, dz: z1 - z0, walk: true };
+  }
+  function todayPose(a, td, tMs = 0) {
+    const r = td.roam > 0 ? roamAt(a, td, tMs) : null;
+    todayState.x = r ? r.x : td.x;
+    todayState.z = r ? r.z : td.z;
+    todayState.y = td.up != null ? td.up : groundAt(todayState.x, todayState.z);
+    todayState.dx = r ? r.dx : td.dx;
+    todayState.dz = r ? r.dz : td.dz;
+    todayState.anim = r && r.walk ? 'walk' : td.anim;
     todayState.frame = null;
     todayState.bubble = null;
     todayState.line = '';
@@ -811,7 +823,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       const onStage = !stagePose && stageB && showCache ? showCache.members.indexOf(a.index) : -1;
       const td = !stagePose && onStage < 0 && a.person.today;
       const duty = !stagePose && !td && dutyNow(a.index, tMs);
-      let s = (stagePose && stagePose(a.index, tMs)) || (onStage >= 0 ? showPose(a, onStage, tMs) : td ? todayPose(a, td) : duty ? dutyPose(duty) : sim.stateAt(a.index, tMs));
+      let s = (stagePose && stagePose(a.index, tMs)) || (onStage >= 0 ? showPose(a, onStage, tMs) : td ? todayPose(a, td, tMs) : duty ? dutyPose(duty) : sim.stateAt(a.index, tMs));
       if (bz && s && !beastObj.b.friendly) {
         // 獣に近づかれた人は、獣から離れる向きへ逃げる。離れたら、ふだんの暮らしに戻る（近いほど強く押しやられる）
         const ex = s.x - bz.x, ez = s.z - bz.z, d = Math.hypot(ex, ez);

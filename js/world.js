@@ -554,5 +554,15 @@ export function createWorld({ canvas, terrain, deco, buildings, hub = null, trai
     return { id: d.id, name: d.name, index: n, pos: new THREE.Vector3(x, Math.max(1, terrain.heightAt(x, z)) + (d.id === 'plain' ? 9 : 12), z) };
   });
 
-  return { renderer, scene, camera, terrainMesh, buildingMeshes, districtAnchors, update, resize, pick, setTimeOfDay, render, night: () => nightLevel };
+  // 向こうの島の建物（地形が別なので、高さは呼ぶ側が決める）。タップで名前が出るよう buildingMeshes にも入れる
+  function addBuildingMesh(b) {
+    const mesh = new THREE.Mesh(boxesToGeometry(b.boxes), buildingMat);
+    mesh.position.set(b.x, b.y, b.z);
+    mesh.rotation.y = (b.rot * Math.PI) / 180;
+    mesh.userData.building = b;
+    scene.add(mesh);
+    buildingMeshes.push(mesh);
+    return mesh;
+  }
+  return { renderer, scene, camera, terrainMesh, buildingMeshes, districtAnchors, update, resize, pick, setTimeOfDay, render, addBuildingMesh, night: () => nightLevel };
 }

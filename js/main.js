@@ -6,7 +6,7 @@ import { openCave } from './cave.js';
 import { loadData } from './data.js';
 import { createUI } from './ui.js';
 import { generateTerrain, generateDeco, buildNav, DISTRICT_INDEX, DISTRICTS, HALF, POND, TERRAIN_SEED } from './terrain.js';
-import { resolveBuildings } from './buildings.js';
+import { resolveBuildings, BUILDING_TYPES } from './buildings.js';
 import { createPathfinder } from './pathfind.js';
 import { createSim, resolveHub } from './sim.js';
 import { showDistrictLabels } from './zoom.js';
@@ -198,7 +198,8 @@ async function buildIsland({ state, islanders, drifters = [] }) {
   }
   // 島民の集まり場：拠点が決まっていれば拠点、まだなら漂着した砂浜
   const hub = resolveHub(base);
-  const built = resolveBuildings(state.buildings, terrain);
+  const built = resolveBuildings(state.buildings.filter((b) => b.island !== 'far'), terrain);
+  const farBuildings = state.buildings.filter((b) => b.island === 'far');
   const hubCell = terrain.cellOf(hub.x, hub.z);
   for (let dj = -2; dj <= 2; dj++) {
     for (let di = -2; di <= 2; di++) if (terrain.inGrid(hubCell.i + di, hubCell.j + dj)) built.reserved.add(terrain.idx(hubCell.i + di, hubCell.j + dj));
@@ -262,7 +263,17 @@ async function buildIsland({ state, islanders, drifters = [] }) {
   for (const k of roadCells) trailCells.add(k);
   const world = createWorld({ canvas, terrain, deco, buildings: built.list, hub, trailCells, torches });
   const stageB = built.list.find((b) => b.type === 'stage') || null;
-  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: torches, torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day, night: () => world.night() });
+  // 海の向こうの島の建物（温泉宿・大きな壺・浮かぶ大きな舟）。向こうの島ができたときに置く
+  function placeFarBuildings(far) {
+    for (const src of farBuildings) {
+      const make = BUILDING_TYPES[src.type];
+      if (!make) continue;
+      const def = make(src);
+      const y = src.afloat ? 0 : Math.max(1, far.heightAt(src.x, src.z));
+      world.addBuildingMesh({ id: src.id, type: src.type, typeLabel: def.label, name: src.name || def.label, builtDay: src.builtDay, note: src.note || '', x: src.x, y, z: src.z, rot: src.rot, boxes: def.boxes, spots: [], far: true });
+    }
+  }
+  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: torches, torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day, night: () => world.night(), onFar: (far) => placeFarBuildings(far) });
   sim.setShow(() => actors.showNow());
   actors.setLabels(labelsPref);
   labelsActors = actors;

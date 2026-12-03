@@ -37,6 +37,10 @@ def main():
     for t in P.get('today', []):
         pid = t['id']
         if pid not in people: errs.append(f'名簿に無い: {pid}'); continue
+        if 'x' in t and 'z' in t:  # 場所を直接（向こうの島など）。roam は、そのまわりを自由に歩く半径
+            people[pid]['today'] = {'day': day, 'text': t['text'], 'anim': t.get('anim', 'idle'), 'x': t['x'], 'z': t['z'], 'dx': t.get('dx', 0), 'dz': t.get('dz', 1),
+                                    **({'tool': t['tool']} if t.get('tool') else {}), **({'up': t['up']} if 'up' in t else {}), **({'roam': t['roam']} if t.get('roam') else {})}
+            continue
         sp = SPOTS.get(t.get('spot'))
         if not sp: errs.append(f'場所が無い: {t.get("spot")}'); continue
         k = count.get(t['spot'], 0); count[t['spot']] = k + 1

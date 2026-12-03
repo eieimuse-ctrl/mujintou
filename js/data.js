@@ -150,6 +150,8 @@ export function normalizeData(stateRaw, rosterRaw, driftRaw = null) {
       rot: Number(b.rot) || 0,
       builtDay: Number.isFinite(Number(b.builtDay)) ? int(b.builtDay) : null,
       note: str(b.note),
+      island: str(b.island) === 'far' ? 'far' : 'home', // 'far' は海の向こうの島（17日目〜）
+      afloat: b.afloat === true, // 海に浮かぶ（大きな舟）
       // 育つ建物（畑）：建った日から何日たったか（0〜2。2で実る）
       //   ripeDay：いいねの節目などで早く実る日（その日から実る）
       growth: Number.isFinite(Number(b.ripeDay)) && int(b.ripeDay) <= day ? 2 : Number.isFinite(Number(b.builtDay)) ? Math.max(0, Math.min(2, day - int(b.builtDay))) : 2,
@@ -323,6 +325,7 @@ function normalizeToday(t, day) {
     dx: Number.isFinite(Number(t.dx)) ? Number(t.dx) : 0,
     dz: Number.isFinite(Number(t.dz)) ? Number(t.dz) : 1,
     up: Number.isFinite(Number(t.up)) ? Number(t.up) : null, // 地形の無い所（海の向こうの島の浜など）に立つ高さ
+    roam: Number.isFinite(Number(t.roam)) ? Math.max(0, Math.min(30, Number(t.roam))) : 0, // そのまわり（半径）を自由に歩く
   };
 }
 
