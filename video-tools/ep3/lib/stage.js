@@ -5,7 +5,7 @@
   const a = window.__island;
   const T = a.terrain;
   const cam = a.world.camera;
-  const yAt = (x, z) => Math.max(0.45, T.heightAt(x, z) || 0);
+  const yAt = (x, z) => (x > 1000 && a.actors && a.actors.far ? Math.max(0.45, a.actors.far.heightAt(x, z)) : Math.max(0.45, T.heightAt(x, z) || 0)); // 向こうの島では、その地面
   const V3 = cam.position.constructor;
   const tmp = new V3();
 
@@ -510,6 +510,7 @@
         const inner = new GroupC();
         for (const b of def.boxes) inner.add(boxMesh(b.p[0], b.p[1], b.p[2], b.s[0], b.s[1], b.s[2], b.c));
         inner.scale.setScalar(pr.size || 1);
+        if (pr.rot) inner.rotation.y = (pr.rot * Math.PI) / 180;
         g.add(inner);
         parts.push(inner);
       } else if (pr.type === 'flash' || pr.type === 'figure') {
@@ -764,7 +765,7 @@
       }
       if (s.balloon && balloonPr) {
         const b = balloonPose(balloonPr, window.__filmT || 0), [sx, sz] = s.seat || [0, 0];
-        return { x: b.x + sx, y: b.y + 0.3, z: b.z + sz, dx: s.dx, dz: s.dz, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: false };
+        return { x: b.x + sx, y: b.y + (s.seat && s.seat[2] != null ? s.seat[2] : 0.3), z: b.z + sz, dx: s.dx, dz: s.dz, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: false };
       }
       if (s.ride && beastPr) {
         const t = window.__filmT || 0, b = beastAt(t), step = Math.floor(t * 8) % 2 && (b.dx || b.dz) ? 0.12 : 0;

@@ -408,6 +408,45 @@ def scope(base):
     base.alpha_composite(_scope[0])
     return base
 
+def board(base, B, t):
+    """豆知識コーナー：黒板と、木の舟の断面図（steps の時刻で1段ずつ描き足す）"""
+    d = ImageDraw.Draw(base, 'RGBA')
+    x0, y0, x1, y1 = 50, 150, W - 50, 1120
+    d.rounded_rectangle([x0 - 14, y0 - 14, x1 + 14, y1 + 14], 26, fill=(122, 82, 46, 255))
+    d.rounded_rectangle([x0, y0, x1, y1], 18, fill=(30, 58, 46, 246))
+    d.rounded_rectangle([x0 + 24, y0 + 22, x0 + 430, y0 + 112], 40, fill=(255, 214, 74, 255))
+    d.text((x0 + 52, y0 + 30), '豆知識だよ！', font=font(58, True), fill=(40, 30, 20))
+    st = B.get('steps', [])
+    n = sum(1 for a in st if t >= a)
+    cx, by, sc = W // 2, 960, 1.0
+    # 断面図：U の形の船体
+    def shell(w, h, th, col):
+        d.polygon([(cx - w, by - h), (cx - w + th, by - h), (cx - th // 2, by - th), (cx + th // 2, by - th), (cx + w - th, by - h), (cx + w, by - h), (cx + th, by), (cx - th, by)], fill=col)
+    if n >= 1:  # 竜骨と肋材
+        d.rectangle([cx - 34, by - 10, cx + 34, by + 46], fill=(92, 58, 30))
+        for k in (-1, 1):
+            d.line([(cx, by), (cx + k * 300, by - 250)], fill=(205, 160, 105), width=22)
+    if n >= 2:  # 外板（板を何枚も重ねて張る）
+        for j in range(5):
+            f = j / 5
+            for k in (-1, 1):
+                xa, ya = cx + k * (40 + 260 * f), by - 10 - 215 * f
+                xb, yb = cx + k * (40 + 260 * (f + 0.2)), by - 10 - 215 * (f + 0.2)
+                d.line([(xa + k * 22, ya + 18), (xb + k * 22, yb + 18)], fill=(176, 122, 69), width=34)
+    if n >= 3:  # 槙肌：すき間に詰めた繊維
+        for j in range(1, 5):
+            f = j / 5
+            for k in (-1, 1):
+                xa, ya = cx + k * (40 + 260 * f) + k * 22, by - 10 - 215 * f + 18
+                d.ellipse([xa - 11, ya - 11, xa + 11, ya + 11], fill=(240, 220, 160))
+        d.line([(cx + 230, by - 150), (cx + 330, by - 300)], fill=(255, 214, 74), width=6)
+    if n >= 4:  # 水：ぬれると木と繊維がふくらんで、すき間がふさがる
+        d.rectangle([x0 + 10, by - 70, x1 - 10, by + 120], fill=(70, 150, 210, 110))
+        for k in (-1, 1):
+            xa = cx + k * 330
+            d.polygon([(xa, by - 120), (xa - k * 40, by - 140), (xa - k * 40, by - 100)], fill=(255, 255, 255, 230))
+    return base
+
 def compose_frame(i):
     out = os.path.join(COMP, f'f{i:05d}.jpg')
     if os.path.exists(out): return
@@ -416,6 +455,8 @@ def compose_frame(i):
     if base.size != (W, H): base = base.resize((W, H), Image.LANCZOS)
     if O.get('storm'): base = storm(base, t)
     if any(a <= t <= b for a, b in O.get('scope', [])): base = scope(base)
+    for B in O.get('boards', []):
+        if B['from'] <= t <= B['to']: base = board(base, B, t)
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)
     ppl = track.get(i, {})
     ppos = {k[5:]: v for k, v in ppl.items() if k.startswith('prop:')}  # 名前を付けた小道具の位置
