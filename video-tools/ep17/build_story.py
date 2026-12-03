@@ -321,29 +321,38 @@ story = {
 }
 json.dump(story, open(os.path.join(HERE, 'story', 'ep17.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 today = []
-def td(i, spot, anim, text):
-    if inr(i) and i not in PLACEHOLDER: today.append({'id': i, 'spot': spot, 'anim': anim, 'text': text})
-td(IBU, 'farShore', 'work', '向こうの島の温泉で「まずは安全第一」。お湯の温度を測った')
-td(AK, 'farShore', 'idle', '温泉が安全か確かめて、入れるように整えた')
-td(PRES, 'farShore', 'cheer', '「これは本島に温泉引こ！！！」')
-td(ZAF, 'farShore', 'talk', '「大統領作って何すんの」')
-td(TSUKI, 'farShore', 'cheer', '「みんな平等に仲良くしようよ！」。温泉宿づくりを言い出した')
-td(KOTA, 'farShore', 'cheer', '温泉宿をつくった。温泉大好き')
-for i in INN_PEOPLE: td(i, 'farShore', 'work', '向こうの島で、温泉宿をつくった')
-td(RINO, 'farShore', 'cheer', '温泉のまわりに、女子用・男子用の更衣室をつくった')
-td(HANA, 'farShore', 'talk', '女子・男子に分かれて、温泉に入った')
-td(KURI, 'farShore', 'work', '温泉卵を、向こうの島の名物にしている')
-td(KAORI, 'farShore', 'cheer', '温泉卵と、クマの木彫りをつくっている')
-td(KAME, 'farShore', 'eat', '湯上り処で、温泉まんじゅうと冷たい緑茶を用意した')
-td(GERO, 'farShore', 'work', '露天風呂を掘っていたら、大きな壺を掘り当てた')
-for i in BATHERS: td(i, 'farShore', 'sit', '向こうの島の温泉で、まったりしている')
+def td(i, p, anim, text, roam=0, up=None):
+    # 向こうの島の温泉のまわり（動画と同じ場所）。roam：そのまわりを自由に歩く半径
+    if inr(i) and i not in PLACEHOLDER:
+        today.append({'id': i, 'x': p[0], 'z': p[1], 'dx': round(ON2[0] - p[0], 2), 'dz': round(ON2[1] - p[1], 2), 'anim': anim, 'text': text, **({'roam': roam} if roam else {}), **({'up': up} if up is not None else {})})
+td(IBU, OS(-6, 4.6), 'work', '向こうの島の温泉で「まずは安全第一」。お湯の温度を測っている', 5)
+td(AK, OS(-8, 5.6), 'idle', '温泉が安全か確かめて、入れるように整えている', 5)
+td(PRES, OS(2, 8), 'cheer', '温泉のそばで「これは本島に温泉引こ！！！」', 6)
+td(ZAF, OS(5, 8.2), 'talk', '温泉のそばで「大統領作って何すんの」', 6)
+td(TSUKI, OS(-1.4, 8.4), 'cheer', '「みんな平等に仲良くしようよ！」。温泉宿づくりを言い出した', 6)
+td(KOTA, OS(-2, -9), 'cheer', '向こうの島に温泉宿をつくった。温泉大好き', 7)
+for k, i in enumerate(INN_PEOPLE): td(i, OS(-8 + k * 2.2, -9.5), 'work', '向こうの島で、温泉宿をつくっている', 7)
+td(RINO, OS(8, -3), 'cheer', '温泉のまわりに、女子用・男子用の更衣室をつくった', 4)
+td(HANA, OS(9, -2), 'talk', '女子・男子に分かれて、温泉に入ろう！', 4)
+td(KURI, OS(-7, -2.4), 'work', '温泉卵を、向こうの島の名物にしている', 3)
+td(KAORI, OS(-8.4, -1), 'cheer', '温泉卵と、クマの木彫りをつくっている', 3)
+td(KAME, OS(5.2, -9.2), 'eat', '湯上り処で、温泉まんじゅうと冷たい緑茶を用意している')
+td(GERO, OS(11, 4), 'work', '露天風呂を掘っていたら、大きな壺を掘り当てた', 3)
+BATH_PWA = [(-2.6, -1.4), (-0.8, -1.8), (1.0, -1.6), (2.8, -1.2), (-2.4, 0.6), (-0.6, 1.0), (1.2, 0.8), (3.0, 0.4), (-1.6, 2.0), (0.4, 2.2)]
+for k, i in enumerate(BATHERS[:len(BATH_PWA)]): td(i, OS(*BATH_PWA[k]), 'sit', '向こうの島の温泉に入って、まったりしている', 0, 7.4)
 pwa = {'day': DAY, 'roster': ROSTER_PWA, 'today': today, 'missing': {}}
 json.dump(pwa, open(os.path.join(HERE, 'story', 'ep17_pwa.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 state = {
     'day': DAY,
     'likes': {'total': LIKES, 'max': 3000, 'goals': GOALS},
-    'buildings_add': [{'id': 'bigship-1', 'type': 'bigship', 'name': '大きな舟', 'x': round(SHIP[0] / 3, 2), 'z': round(SHIP[1] / 3, 2), 'rot': round(TH), 'builtDay': DAY,
-                       'note': '造船所で、みんなで作った大きな舟。17日目に完成して、向こうの島へ渡った。'}],
+    'buildings_add': [
+        {'id': 'bigship-1', 'type': 'bigship', 'island': 'far', 'afloat': True, 'name': '大きな舟', 'x': round((LAND[0] - U[0] * 16) / 3, 2), 'z': round((LAND[1] - U[1] * 16) / 3, 2), 'rot': round(TH), 'builtDay': DAY,
+         'note': '造船所でみんなで作った大きな舟。17日目に完成して、島民みんなで向こうの島へ渡った。いまは向こうの島の浜に浮かんでいる。'},
+        {'id': 'inn-1', 'type': 'inn', 'island': 'far', 'name': '温泉宿', 'x': round(INN[0] / 3, 2), 'z': round(INN[1] / 3, 2), 'rot': 0, 'builtDay': DAY,
+         'note': 'つきさん・コタつむりさんたちの「温泉宿作りたい！」で、向こうの島の温泉のとなりに建てた宿。湯上り処（かめしゃんさん）つき。'},
+        {'id': 'jar-1', 'type': 'jar', 'island': 'far', 'name': '大きな壺', 'x': round(JAR[0] / 3, 2), 'z': round(JAR[1] / 3, 2), 'rot': 0, 'builtDay': DAY,
+         'note': '🐸ま🐸さんが露天風呂を掘っていて見つけた、大きな壺。中身は、まだだれも知らない。'},
+    ],
     'buildings_remove': ['shipyard-1'],
     'chronicle_add': {'day': DAY, 'title': '大きな舟が完成。向こうの島の温泉へ',
                       'text': f'{ARRIVE_N if PLACEHOLDER else len(arrivals)}人が流れ着き、島民は{ALL_N}人に。大きな舟が完成し、みんなで向こうの島へ渡った。温度を確かめ、温泉宿・更衣室・温泉卵・湯上り処をつくって、みんなで温泉に入った。露天風呂を掘ると、大きな壺が出てきた。',
