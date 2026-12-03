@@ -196,7 +196,7 @@ export function addFarIsland(scene) {
   const vox = (x, y, z, w, hh, d, c) => boxes.push([x, y, z, w, hh, d, c]);
   const deco = (i, j, y, b, roll, r2, r3) => {
     const x = (i - N / 2 + 0.5) * CELL + (r2 - 0.5) * 0.8, z = (j - N / 2 + 0.5) * CELL + (r3 - 0.5) * 0.8;
-    if ((x - ONSEN.x) ** 2 + (z - ONSEN.z) ** 2 < 120) return; // ジャングルの奥の温泉のまわりは、ひらけている
+    if ((x - ONSEN.x) ** 2 + (z - ONSEN.z) ** 2 < 700) return; // ジャングルの奥の温泉のまわりは、ひらけている（17日目〜 温泉宿）
     const s = 0.8 + r2 * 0.6, va = Math.floor(r3 * 4);
     if (b === B.JUNGLE) {
       if (roll < 0.17) { // 大きなジャングルの木（つたが垂れる）

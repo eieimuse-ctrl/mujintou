@@ -1,0 +1,163 @@
+{
+ "day": 17,
+ "roster": "../input/islanders.json",
+ "today": [
+  {
+   "id": "ibu131313",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島の温泉で「まずは安全第一」。お湯の温度を測った"
+  },
+  {
+   "id": "akrfjmt417",
+   "spot": "farShore",
+   "anim": "idle",
+   "text": "温泉が安全か確かめて、入れるように整えた"
+  },
+  {
+   "id": "mujintoudaitouryou",
+   "spot": "farShore",
+   "anim": "cheer",
+   "text": "「これは本島に温泉引こ！！！」"
+  },
+  {
+   "id": "guernica.0712",
+   "spot": "farShore",
+   "anim": "talk",
+   "text": "「大統領作って何すんの」"
+  },
+  {
+   "id": "tsuki5747",
+   "spot": "farShore",
+   "anim": "cheer",
+   "text": "「みんな平等に仲良くしようよ！」。温泉宿づくりを言い出した"
+  },
+  {
+   "id": "kota_chumuri",
+   "spot": "farShore",
+   "anim": "cheer",
+   "text": "温泉宿をつくった。温泉大好き"
+  },
+  {
+   "id": "moose.85881582",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "harumakigohan3",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "aosuke_0308",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "yuyuka14",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "wolf.ryu.127",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "sykyu_77",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "fuyutako",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "ok.yuu_320",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "向こうの島で、温泉宿をつくった"
+  },
+  {
+   "id": "rino._.15",
+   "spot": "farShore",
+   "anim": "cheer",
+   "text": "温泉のまわりに、女子用・男子用の更衣室をつくった"
+  },
+  {
+   "id": "gamisan71",
+   "spot": "farShore",
+   "anim": "talk",
+   "text": "女子・男子に分かれて、温泉に入った"
+  },
+  {
+   "id": "onyankopunch",
+   "spot": "farShore",
+   "anim": "cheer",
+   "text": "温泉卵と、クマの木彫りをつくっている"
+  },
+  {
+   "id": "kamesyan_09",
+   "spot": "farShore",
+   "anim": "eat",
+   "text": "湯上り処で、温泉まんじゅうと冷たい緑茶を用意した"
+  },
+  {
+   "id": "marumegane4",
+   "spot": "farShore",
+   "anim": "work",
+   "text": "露天風呂を掘っていたら、大きな壺を掘り当てた"
+  },
+  {
+   "id": "ryuji_111",
+   "spot": "farShore",
+   "anim": "sit",
+   "text": "向こうの島の温泉で、まったりしている"
+  },
+  {
+   "id": "squirrel.8193765",
+   "spot": "farShore",
+   "anim": "sit",
+   "text": "向こうの島の温泉で、まったりしている"
+  },
+  {
+   "id": "ko.m06616",
+   "spot": "farShore",
+   "anim": "sit",
+   "text": "向こうの島の温泉で、まったりしている"
+  },
+  {
+   "id": "pa_n1225",
+   "spot": "farShore",
+   "anim": "sit",
+   "text": "向こうの島の温泉で、まったりしている"
+  },
+  {
+   "id": "lx_0ta526",
+   "spot": "farShore",
+   "anim": "sit",
+   "text": "向こうの島の温泉で、まったりしている"
+  },
+  {
+   "id": "_a9yk_2sub",
+   "spot": "farShore",
+   "anim": "sit",
+   "text": "向こうの島の温泉で、まったりしている"
+  },
+  {
+   "id": "_harutography_",
+   "spot": "farShore",
+   "anim": "sit",
+   "text": "向こうの島の温泉で、まったりしている"
+  }
+ ],
+ "missing": {}
+}
