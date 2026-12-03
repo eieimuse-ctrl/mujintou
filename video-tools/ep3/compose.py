@@ -336,6 +336,7 @@ roster = json.load(open(os.path.join(os.path.dirname(story_path), S['roster']), 
 NAMES = {p['id']: p.get('name') or p['id'] for p in roster['islanders']}
 NAMES.update(S.get('overlay', {}).get('names', {}))
 O = S['overlay']
+_CAPCHECK = True
 track = {}
 for line in open(os.path.join(BUILD, 'track.jsonl'), encoding='utf-8'):
     r = json.loads(line); track[r['i']] = r['people']
@@ -447,7 +448,22 @@ def board(base, B, t):
             d.polygon([(xa, by - 120), (xa - k * 40, by - 140), (xa - k * 40, by - 100)], fill=(255, 255, 255, 230))
     return base
 
+def check_captions(caps):
+    """同じ時間に出る字幕どうしが、上下で重ならないか確かめる（重なると知らせる）"""
+    bad = []
+    for a_i, a in enumerate(caps):
+        for b in caps[a_i + 1:]:
+            if a['from'] < b['to'] and b['from'] < a['to']:
+                gap = abs(a.get('y', 0) - b.get('y', 0))
+                pad = lambda c: c.get('size', 60) * (0.8 if c.get('color') else 0.5)  # 色つきの字幕は、帯（バッジ）の分だけ大きい
+                need = pad(a) + pad(b) + 10
+                if gap < need: bad.append((a['text'], b['text'], gap, round(need)))
+    for x in bad: print('!! 字幕が重なる:', x)
+    return bad
+
 def compose_frame(i):
+    global _CAPCHECK
+    if _CAPCHECK: _CAPCHECK = False; check_captions(O.get('captions', []))
     out = os.path.join(COMP, f'f{i:05d}.jpg')
     if os.path.exists(out): return
     t = i / FPS
