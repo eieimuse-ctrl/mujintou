@@ -229,7 +229,7 @@ overlay = {
     'names': {**{i: name_of(i) for i in people}, **{i: name_of(i) for i in NAMED + INN_PEOPLE + BATHERS if inr(i)}},
     'noTag': PLACEHOLDER,
     'tagCycle': [],
-    'titles': [{'text': '17日目', 'from': HOOK + 0.1, 'to': HOOK + 1.6}],
+    'titles': [{'text': '17日目', 'from': HOOK + 0.1, 'to': HOOK + 1.6, 'y': 700}],  # 定型文（上）と重ならない高さ
     'tagOnly': [{'from': T2 + 0.4, 'to': T3, 'who': [i for i in WORKERS if i in NAMED], 'size': 26},
                 {'from': T4 + 0.1, 'to': F2, 'who': [i for i in [AK] if inr(i)], 'size': 26},
                 {'from': F5 + 1.6, 'to': F6, 'who': INN_PEOPLE, 'size': 24},
