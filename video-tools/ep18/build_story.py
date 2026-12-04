@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.makedirs(os.path.join(HERE, 'story'), exist_ok=True)
 C = json.load(open(os.path.join(HERE, 'input', 'comments.json'), encoding='utf-8'))
 DAY = 18
-ARRIVE_N = int(os.environ.get('ARRIVE', '0') or 0)  # 今日の漂着（本人から）。0 のときは人数を言わない
+ARRIVE_N = int(os.environ.get('ARRIVE', '118') or 0)  # 今日の漂着：data/drifters.json のうち名簿に無い118人（本人 2026-12-04）
 INPUT_ROSTER = os.path.join(HERE, 'input', 'islanders.json')
 ROSTER_PWA = os.path.relpath(INPUT_ROSTER, os.path.join(HERE, 'story'))
 if os.path.exists(INPUT_ROSTER):
