@@ -1,515 +1,1020 @@
 {
-  "updatedAt": "2026-11-25",
-  "drifters": [
-    {
-      "id": "meirigachitodei",
-      "name": "𝕣𝕚𝕟𝕠",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "hrh_.10",
-      "name": "はるひ",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "aitosadesu",
-      "name": "竹内🍛",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "amitan_ka",
-      "name": "たなかあみ",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "ako55056",
-      "name": "あこだよー🍼🎼🍭",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "asai.rento",
-      "name": "あさいれんと",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "04yuta07",
-      "name": "ゆうた",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "and_25252525",
-      "name": "Anny（あんな）",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "se__lita",
-      "name": "せいた",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "familey8guy",
-      "name": "Tooma",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "ru_na746",
-      "name": "るな",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "aotodayo0214",
-      "name": "にいよ〜",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "endst520",
-      "name": "さくら",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "renta_yakyu",
-      "name": "れんたの野球",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "urgi115",
-      "name": "URG-I11.5大好き",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "aobanakagamma",
-      "name": "Aoba Naka(Akiko Naka)",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "harumakigohan3",
-      "name": "はるまき Urijah",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "c2__k0",
-      "name": "ちさこ",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "sho8_06",
-      "name": "sho",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "cyakoshi9",
-      "name": "GSR",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "k_aio09212026",
-      "name": "村松海應",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "naixumeizuobo",
-      "name": "ハム⭐︎スター",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "makoto63297",
-      "name": "まこと",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "arata2012_1222",
-      "name": "わがてぃ",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "manami.t20101015",
-      "name": "ココア",
-      "since": "2026-11-24"
-    },
-    {
-      "id": "ara08_123",
-      "name": "arata",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "sakugawa.6",
-      "name": "TNR09",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "rkun_13",
-      "name": "Rkun",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "yakiudon072621",
-      "name": "焼きうどん",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "108toma",
-      "name": "とうま",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "kituneya.kyuubi",
-      "name": "狐屋九尾",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "raymon35473",
-      "name": "大森",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "enfp.k0.t_r0.1_",
-      "name": "こたろう",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "aoto_st_x",
-      "name": "S.A 51",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "ikeyama.shinntaro",
-      "name": "sinnta",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "qixi45340",
-      "name": "七夕",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "aya_on1115",
-      "name": "綾音",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "y5u_i13_",
-      "name": "Yui",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "osadi532",
-      "name": "おさディ",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "arata__swimming",
-      "name": "あらた",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "ryoke25",
-      "name": "りょすけ",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "gatp_15618",
-      "name": "haro",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "zx_xz.04",
-      "name": "彩。",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "mizo0802",
-      "name": "溝",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "tstar348a",
-      "name": "tstar",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "11.03230",
-      "name": "Yusei",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "naot.331",
-      "name": "なおと",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "mgvt17",
-      "name": "mgvt1",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "rituk.i222",
-      "name": "りつき",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "tt_.hb",
-      "name": "タツル",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "m9qlx_w",
-      "name": "みく",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "jingshoukoulunye",
-      "name": "みち",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "nokonokodayo0503",
-      "name": "龍生",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "8.ruto3",
-      "name": "🦁ごに🦁",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "metabopannba8",
-      "name": "小倉",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "ha_ru037",
-      "name": "はるひ",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "7k1ra_mry5",
-      "name": "丸谷煌",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "aoshi.1017",
-      "name": "あおし",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "6_u.michiru",
-      "name": "植松 満/Michiru Uematsu",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "ayuki.43",
-      "name": "あゆき",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "soya81563",
-      "name": "SOYA",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "nemusugiru7.11",
-      "name": "夏輝",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "zyaryuunoou_vega",
-      "name": "ヴェガ",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "parupundakesenspu",
-      "name": "parup",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "fuuma_0723",
-      "name": "ふうま",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "sakai82042",
-      "name": "さかい",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "a.kaito_mint",
-      "name": "海翔",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "ryuma_68_onigiri",
-      "name": "遠矢隆真",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "sh0tar0o222",
-      "name": "しょうたろう",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "midehamu",
-      "name": "蒼大とミデハム",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "k4oru13",
-      "name": "佐藤薫",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "koora444444",
-      "name": "泓乐",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "yuu_05290",
-      "name": "侑",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "nob291116",
-      "name": "のぶ",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "nanasinorise0618",
-      "name": "‧.☆宙音☆*°¨̮",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "_.kn01x",
-      "name": "楓乃",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "wolf.ryu.127",
-      "name": "ryu",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "camel.146320",
-      "name": "唐揚げの味噌煮",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "aina10_baseball",
-      "name": "AINA",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "mmmr1008",
-      "name": "ポプコーン💀💙",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "raimu08220",
-      "name": "RIM",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "kaito_110911",
-      "name": "かい",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "nagatakou0903",
-      "name": "kox",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "aoto.0820",
-      "name": "仲山碧音",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "yasuma_s14",
-      "name": "やすま",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "kakazuki_8",
-      "name": "和輝",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "kuma.sub56",
-      "name": "デジタルタトゥークリエイター",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "11zuka_2525",
-      "name": "そら",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "sylv_eon700",
-      "name": "禾の毛皮",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "maamoto.754",
-      "name": "マーモット",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "kii._.714",
-      "name": "きい",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "kenshin.3636",
-      "name": "けんしん",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "ray_mths",
-      "name": "Mitsuhashi Rei",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "_dusy.or.ka",
-      "name": "優斗",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "simokawa171718kabiki",
-      "name": "ヒロカツ",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "hvqtx",
-      "name": "hvqtx",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "armadillo.2561475",
-      "name": "🥀",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "igmpw2026",
-      "name": "igmpw",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "audi_chzjkcharles",
-      "name": "taiga",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "miiiiiiii_____m5",
-      "name": "み",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "sajuyu19",
-      "name": "さら",
-      "since": "2026-11-25"
-    },
-    {
-      "id": "yv1nq_0151",
-      "name": "Yuina",
-      "since": "2026-11-25"
-    }
-  ]
+ "updatedAt": "2026-12-04",
+ "drifters": [
+  {
+   "id": "chihiro02150",
+   "name": "cheese二世",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "fumifumi283",
+   "name": "fumif",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "ska_.i7",
+   "name": "かい",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "amika1027_",
+   "name": "愛美華",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "n_sakuuuuu0091",
+   "name": "倖空",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "issei_hkmi",
+   "name": "いっせい",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "kiryu__0819",
+   "name": "kiryu0524",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "akkiy_1214",
+   "name": "Sskk1214",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "shindohinata",
+   "name": "ヒヨコ王",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "totototo52313",
+   "name": "ともひと",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "soutachigira",
+   "name": "ちぎりパン",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "wataru34_10",
+   "name": "わたる",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "enfp_2o13",
+   "name": "ﾁ ｻｷ",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "ruikon4",
+   "name": "るいこん",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "riku.11035",
+   "name": "りく",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "kouta39392",
+   "name": "こうた",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "aoa.o103",
+   "name": "aoao",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "ryotaro.205",
+   "name": "ryotaro205",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "genji_623",
+   "name": "himagonn",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "rabbit.95614144",
+   "name": "rabbi",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "unagi4227",
+   "name": "ウナギ🍙",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "aiba._.happy",
+   "name": "相庭（あいば）",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "sehi0909",
+   "name": "sehi",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "takewaki123",
+   "name": "takewaki.",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "yo3.89",
+   "name": "yasuto",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "ryou_6245",
+   "name": "りょう",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "35p.car.ver",
+   "name": "35pの味噌汁",
+   "since": "2026-11-30"
+  },
+  {
+   "id": "anri.0617girl",
+   "name": "杏璃",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "_1wglx",
+   "name": "つかわない",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "0k_ujam",
+   "name": "まじゅこ",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "kentaakaji",
+   "name": "kenta akaji",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "haru1217nz",
+   "name": "Haru",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "honkake_1112",
+   "name": "本かけ",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "kai_sta759",
+   "name": "( ‘ • w• ‘)<kai!}",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "itk_2404",
+   "name": "いつきい",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "kurashu_1",
+   "name": "くらしゅう",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "yin828362",
+   "name": "ヤマメ",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "ryoubu_11",
+   "name": "Ryoubu/大野凌武",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "ssir_m1",
+   "name": "蒼志郎",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "su_per_eito",
+   "name": "えいと　eito8",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "tatsumi2455",
+   "name": "tatsumi0131",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "kanta.oga",
+   "name": "kanta",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "k_u.0501",
+   "name": "りょうま",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "yamato77604",
+   "name": "hrk.yamato",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "kuragaakikaze",
+   "name": "藏嘉秋風",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "densya345",
+   "name": "Densya MAN(ドラコミックコレクター)",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "yotsu_2.8",
+   "name": "よつは",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "chihaya_0125",
+   "name": "𝑪𝒉𝒊𝒉𝒂𝒚𝒂",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "squirrel.8193765",
+   "name": "7",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "ichikanosuke_1",
+   "name": "ichika❁⃘",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "rikutowakasagi",
+   "name": "りくと　wakasagi",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "shanxiaozi15",
+   "name": "山﨑孝子",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "tak_e817",
+   "name": "たけ",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "toma562570",
+   "name": "和田　斗真",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "mina03073",
+   "name": "mina",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "miko.11.16",
+   "name": "miko",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "aira_121105",
+   "name": "aira",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "puneyayu",
+   "name": "ぷねやゆ",
+   "since": "2026-12-01"
+  },
+  {
+   "id": "sg_yoshida",
+   "name": "えいと",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "ninjin.25254",
+   "name": "はむちゃんず",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "rvs504117",
+   "name": "向田 成那",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "ys76816",
+   "name": "よしたか",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "ripipi48",
+   "name": "りぴぴ",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "kaito.d0201",
+   "name": "kaito.d",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "ushikatu1215",
+   "name": "ちぇすと",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "7171_ri",
+   "name": "りあら",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "kaikun15223",
+   "name": "kaikun15223",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "onaka.s0702",
+   "name": "尾中洵太",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "kanamasa014",
+   "name": "かな San",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "tougo818",
+   "name": "Togo✌",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "m_choco0329",
+   "name": "美柚",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "yryr08011024",
+   "name": "ゆら",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "c.s.3.5_18",
+   "name": "C.S.",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "mori__sh0621",
+   "name": "森",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "rikumana6",
+   "name": "りくまな",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "miyusaoharu",
+   "name": "Saori",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "yu20190213",
+   "name": "ゆうま",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "3.hiu.e.all",
+   "name": "みっちーみちみちたまごっち",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "andes._.0909",
+   "name": "あん",
+   "since": "2026-12-02"
+  },
+  {
+   "id": "shibushibushibushibu",
+   "name": "shibu-rin",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "daieeeee10",
+   "name": "dara dara",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "doi_odebucyan",
+   "name": "どい",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "711._.8lqt",
+   "name": "m.haruto",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "rstrdytle10",
+   "name": "蓮",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "shusuke138",
+   "name": "shusu",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "xiaopingzi57",
+   "name": "shizuku︎︎☁︎︎*.☁*°",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "maron_mzukagami",
+   "name": "水鏡まろん",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "kinakomochi95133",
+   "name": "kinako",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "penguin.15680975",
+   "name": "しょうせい",
+   "since": "2026-12-03"
+  },
+  {
+   "id": "sei.go1.19",
+   "name": "聖悟👁👅👁",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "katsuo.0110",
+   "name": "太一",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "itsukim.taksmatsu",
+   "name": "高松　樹",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "_taka0309",
+   "name": "カエデ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "taaaiki727",
+   "name": "tik",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "kab.tk1013",
+   "name": "汰空",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yoshi334452026",
+   "name": "ヨッシー",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "gonzaresu.810",
+   "name": "田",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "tento1019",
+   "name": "TENTO⭐︎",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yuzu.p0nzu",
+   "name": "Yuzu",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ryo0625524",
+   "name": "暇な人",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "saiasadayo",
+   "name": "齋藤朝陽",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ysk.hnm0420",
+   "name": "ゆーすけ。",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yutodayo0303",
+   "name": "ゆーと",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "joukun314_11",
+   "name": "承太郎",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "k0ha__llu",
+   "name": "こはる",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "relsho1192029",
+   "name": "太翔",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "otsu.ka1026",
+   "name": "大塚遥人",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "kakisan1829",
+   "name": "yoneeeeeeeeZ_Koshihikari",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "koko.550818",
+   "name": "koko",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ryu17872",
+   "name": "琉世",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "12y_1si.4",
+   "name": "YUSEI",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "kota121653",
+   "name": "kota1",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ren877315",
+   "name": "Ren",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "neko283283",
+   "name": "猫",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ho_zuki0111",
+   "name": "ほづ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "akito4299",
+   "name": "陽音",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "mussoriini.31",
+   "name": "ポジーにゃ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "fujisawa.24c",
+   "name": "24c",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "haruto_____1008",
+   "name": "Haru10",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "wata_0168",
+   "name": "わた",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "lion.22293",
+   "name": "da",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ganzaresu5",
+   "name": "ガンザレス",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "rio.y0107",
+   "name": "りーお",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "softcream2360",
+   "name": "ん",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "pay.pay0816",
+   "name": "しゅんぺい",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "oharatchino",
+   "name": "おはらのしの",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "otiuy0414",
+   "name": "y0u4i1t4o",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "i.h_2012",
+   "name": "ひたか",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "oki332244",
+   "name": "oki",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ryouta.246810",
+   "name": "りょうた",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yohane.god_.com.jp",
+   "name": "よはん",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "shimada0812_67",
+   "name": "Shimada",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "hiro1111r6",
+   "name": "hiro",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "rl_nqx.7",
+   "name": "Runa",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ryuuuu.112",
+   "name": "龍之介",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ryoichi_8.3",
+   "name": "Ryoichi",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "sho.ta0813",
+   "name": "shota",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "nahutiiii8",
+   "name": "なふちぃぃ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "kiiiii06277",
+   "name": "kiiii",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "tsumugi_524.2",
+   "name": "拓海",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "minato.4040",
+   "name": "minato",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "tk1ys7",
+   "name": "taiga",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "turtle.2387998",
+   "name": "プロスタ垢",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "araisan.1145",
+   "name": "1006key",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ooouuukkka",
+   "name": "oooka",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yuito_415",
+   "name": "結斗",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "no1u29",
+   "name": "ひろと",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "20120412.riorio",
+   "name": "莉桜",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yar_iraf",
+   "name": "田中",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "norimizchi",
+   "name": "ノリ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "re_0n429",
+   "name": "れおおん",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "m_m4x._",
+   "name": "将希",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "dr_rui111226",
+   "name": "琉生",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "taiga02025",
+   "name": "ʕ•ᴥ•ʔ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "aji_kingu",
+   "name": "junya",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ikeso76",
+   "name": "いけそ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ponde032908",
+   "name": "ぽんで",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yutianshusheng6",
+   "name": "羽田樹生",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "gangyelong4",
+   "name": "岡野龍",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "aito.1555",
+   "name": "aito",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "rintarou621",
+   "name": "りんたろう",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "hima_nahi0215",
+   "name": "himaネト卒 ログアウト中",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ri06ku11",
+   "name": "riku",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "r.i_o_55",
+   "name": "りお",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "mirei_shironeko0120",
+   "name": "Mirei",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "wezachicaede67",
+   "name": "かえでこん",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "rihito73261",
+   "name": "りひと",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "sou121397",
+   "name": "奏詩",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yuzutarou0127malumalu",
+   "name": "柚貴",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "sakaguch1023",
+   "name": "りょうたろう",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "sho_h531",
+   "name": "ひじかた　しょう",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ashiboo1337",
+   "name": "あしぼぉる",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "haru_uu86ma",
+   "name": "陽真",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "m.k12567",
+   "name": "L.K",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "giorpon_abakkipon_44",
+   "name": ":3",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "soutez_99",
+   "name": "宗徹",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "s.keishinshin.1202",
+   "name": "鈴木敬心",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "doshi_076",
+   "name": "どうし",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "i_ta0130",
+   "name": "いちのせ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "shibako0319",
+   "name": "シバコ(ほそみな)",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "aburi756",
+   "name": "こうた",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ta_ara.14",
+   "name": "あらた",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yokai_3005",
+   "name": "妖怪ウォッチ好きスパ友",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "kaeeeeede_11",
+   "name": "かえで",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "tenorsaxophone10739",
+   "name": "オーボエ好きのテナーサックス",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ku.riku310",
+   "name": "ku-riku",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "green_4444you0302",
+   "name": "80",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "yu.zu.ki0223",
+   "name": "yu__du__ki_",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "kabu_to1235",
+   "name": "KabutoMUS",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "k_i1102",
+   "name": "IKKI",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "ta_tsu1946",
+   "name": "よshiたつ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "m.kenl8",
+   "name": "kentarou",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "knt.777_y",
+   "name": "けんと",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "a.soshi_1215",
+   "name": "相川颯志",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "sadritan._.ksp",
+   "name": "サドリナ/SADRINA",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "iori_normal",
+   "name": "いおり",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "3896.shun",
+   "name": "shun",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "sousukehada1007",
+   "name": "sou",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "max.tomo.p",
+   "name": "ともや",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "azusan1212",
+   "name": "ピーマン",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "abmayo.0629",
+   "name": "シュリンプ",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "tianbianguangzhou",
+   "name": "オオオオオオ(^ω^)",
+   "since": "2026-12-04"
+  },
+  {
+   "id": "kiichi_asg22",
+   "name": "きいち",
+   "since": "2026-12-04"
+  }
+ ]
 }
