@@ -409,6 +409,27 @@ def scope(base):
     base.alpha_composite(_scope[0])
     return base
 
+def board_egg(base, d, n, x0, x1):
+    """豆知識：温泉卵（卵の断面と、固まる温度）"""
+    cx, cy = W // 2 - 120, 860
+    d.ellipse([cx - 190, cy - 230, cx + 190, cy + 230], fill=(250, 246, 236) if n < 4 else (236, 236, 228), outline=(200, 190, 170), width=6)  # 白身
+    d.ellipse([cx - 95, cy - 70, cx + 95, cy + 120], fill=(255, 196, 40) if n >= 3 else (255, 214, 90))  # 黄身
+    if n >= 3:
+        d.ellipse([cx - 95, cy - 70, cx + 95, cy + 120], outline=(214, 140, 20), width=8)
+    # 温度計
+    tx, ty0, ty1 = W - 210, 470, 1080
+    d.rounded_rectangle([tx - 22, ty0, tx + 22, ty1], 22, fill=(240, 240, 240))
+    d.ellipse([tx - 40, ty1 - 30, tx + 40, ty1 + 50], fill=(220, 60, 50))
+    def yT(T): return ty1 - (T - 40) / 60 * (ty1 - ty0)
+    lv = {0: 40, 1: 40, 2: 60, 3: 68, 4: 70}.get(n, 70)
+    d.rectangle([tx - 10, yT(lv), tx + 10, ty1], fill=(220, 60, 50))
+    for T in (60, 70, 80):
+        d.line([(tx - 40, yT(T)), (tx - 24, yT(T))], fill=(255, 255, 255), width=4)
+        d.text((tx - 150, yT(T) - 24), f'{T}℃', font=font(40, True), fill=(255, 255, 255))
+    if n >= 4:  # 70℃前後のお湯：黄身は固まり、白身はとろとろ
+        d.rectangle([x0 + 10, 1010, x1 - 10, 1110], fill=(70, 150, 210, 120))
+    return base
+
 def board(base, B, t):
     """豆知識コーナー：黒板と、木の舟の断面図（steps の時刻で1段ずつ描き足す）"""
     d = ImageDraw.Draw(base, 'RGBA')
@@ -420,6 +441,7 @@ def board(base, B, t):
     st = B.get('steps', [])
     n = sum(1 for a in st if t >= a)
     cx, by, sc = W // 2, 960, 1.0
+    if B.get('kind') == 'egg': return board_egg(base, d, n, x0, x1)
     # 断面図：U の形の船体
     def shell(w, h, th, col):
         d.polygon([(cx - w, by - h), (cx - w + th, by - h), (cx - th // 2, by - th), (cx + th // 2, by - th), (cx + w - th, by - h), (cx + w, by - h), (cx + th, by), (cx - th, by)], fill=col)
@@ -461,6 +483,27 @@ def check_captions(caps):
     for x in bad: print('!! 字幕が重なる:', x)
     return bad
 
+def paper_map(base, t, P):
+    """古い地図（宝の地図）：島の形と、点線と、赤い×"""
+    d = ImageDraw.Draw(base, 'RGBA')
+    k = min(1.0, (t - P['from']) / 0.4)
+    x0, y0, x1, y1 = 90, 560, W - 90, 1240
+    d.rectangle([x0, y0, x1, y1], fill=(222, 196, 140, int(250 * k)))
+    d.rectangle([x0 + 16, y0 + 16, x1 - 16, y1 - 16], outline=(150, 110, 60, int(255 * k)), width=5)
+    pts = [(300, 760), (470, 690), (690, 720), (860, 820), (900, 960), (800, 1110), (560, 1150), (360, 1080), (250, 930)]
+    d.polygon(pts, fill=(196, 168, 110, int(255 * k)), outline=(110, 80, 40, int(255 * k)))
+    d.polygon([(560, 860), (610, 790), (660, 860)], fill=(140, 100, 60, int(255 * k)))  # 山（火山）
+    path = [(340, 1040), (430, 990), (520, 1010), (600, 960), (690, 980)]
+    for i in range(len(path) - 1):
+        ax, ay = path[i]; bx, by = path[i + 1]
+        for j in range(0, 10, 2):
+            d.line([(ax + (bx - ax) * j / 10, ay + (by - ay) * j / 10), (ax + (bx - ax) * (j + 1) / 10, ay + (by - ay) * (j + 1) / 10)], fill=(110, 70, 40, int(255 * k)), width=6)
+    if t - P['from'] > 0.6:
+        X, Y = 740, 940
+        d.line([(X - 40, Y - 40), (X + 40, Y + 40)], fill=(200, 30, 30, 255), width=16)
+        d.line([(X - 40, Y + 40), (X + 40, Y - 40)], fill=(200, 30, 30, 255), width=16)
+    return base
+
 def compose_frame(i):
     global _CAPCHECK
     if _CAPCHECK: _CAPCHECK = False; check_captions(O.get('captions', []) + [{**c, 'y': c.get('y', 430), 'size': 150, 'color': 1} for c in O.get('titles', [])])  # 「◯日目」の大きな帯もふくめて
@@ -471,6 +514,8 @@ def compose_frame(i):
     if base.size != (W, H): base = base.resize((W, H), Image.LANCZOS)
     if O.get('storm'): base = storm(base, t)
     if any(a <= t <= b for a, b in O.get('scope', [])): base = scope(base)
+    for P in O.get('papers', []):
+        if P['from'] <= t <= P['to']: base = paper_map(base, t, P)
     for B in O.get('boards', []):
         if B['from'] <= t <= B['to']: base = board(base, B, t)
     layer = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(layer)

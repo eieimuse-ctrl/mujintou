@@ -558,6 +558,25 @@
         const fire = boxMesh(0, 1.5, 0, 0.9, 1.2, 0.9, '#ff9a2e'), core = boxMesh(0, 1.8, 0, 0.5, 0.9, 0.5, '#ffe08a');
         g.add(fire, core); parts.push(fire, core);
         for (let k = 0; k < 14; k++) { const m = boxMesh(0, 0, 0, 1, 1, 1, k % 2 ? '#b4aebd' : '#9a94a4'); m.userData.k = k; g.add(m); parts.push(m); }
+      } else if (pr.type === 'items') {
+        // 壺の中身：items: [[x, z, 種類], …] を t0〜t1 で順にとび出させる（map・egg・iron・gold・seeds・sake・snake）
+        g.position.set(0, 0, 0); g.rotation.y = 0;
+        const K = {
+          map: [[0, 0.06, 0, 1.6, 0.1, 1.2, '#e2c88c'], [0.3, 0.12, 0.1, 0.4, 0.04, 0.08, '#c0392f'], [0.3, 0.12, 0.1, 0.08, 0.04, 0.4, '#c0392f']],
+          egg: [[0, 0.5, 0, 0.8, 1.0, 0.8, '#f7f2e6'], [0, 0.6, 0, 0.95, 0.6, 0.95, '#f7f2e6'], [0, 1.05, 0, 0.5, 0.2, 0.5, '#f7f2e6']],
+          iron: [[0, 0.2, 0, 1.2, 0.4, 0.5, '#8d939c'], [0.1, 0.6, 0.05, 1.0, 0.4, 0.45, '#a9afb8'], [-0.1, 1.0, 0, 0.8, 0.35, 0.4, '#7c828b']],
+          gold: [[0, 0.15, 0, 1.4, 0.3, 1.2, '#e8b830'], [0.1, 0.4, 0, 0.9, 0.25, 0.8, '#f6d34a'], [-0.3, 0.6, 0.2, 0.3, 0.3, 0.3, '#3fb8e0'], [0.3, 0.6, -0.1, 0.25, 0.25, 0.25, '#e0405a']],
+          seeds: [[0, 0.4, 0, 0.9, 0.8, 0.8, '#b98952'], [0, 0.85, 0, 0.5, 0.2, 0.5, '#8a5a34'], [0.5, 0.06, 0.4, 0.12, 0.08, 0.12, '#5a3a22'], [-0.4, 0.06, 0.5, 0.12, 0.08, 0.12, '#5a3a22']],
+          sake: [[0, 0.5, 0, 0.6, 1.0, 0.6, '#f4f1ea'], [0, 1.1, 0, 0.3, 0.3, 0.3, '#f4f1ea'], [0, 0.55, 0, 0.62, 0.2, 0.62, '#2b4f8a']],
+          snake: [[0, 0.15, 0, 0.3, 0.3, 0.3, '#4f9a3a'], [0.35, 0.12, 0.05, 0.3, 0.24, 0.3, '#5aa64a'], [0.7, 0.1, 0, 0.3, 0.2, 0.3, '#4f9a3a'], [1.05, 0.08, -0.05, 0.28, 0.16, 0.28, '#5aa64a'], [-0.2, 0.2, 0, 0.16, 0.1, 0.32, '#e0405a']],
+        };
+        for (const [x, z, kind] of pr.items) {
+          const m = new GroupC();
+          for (const [bx, by, bz, w, h, d, c] of K[kind] || K.gold) m.add(boxMesh(bx, by, bz, w, h, d, c));
+          m.userData = { x, z, kind, y: yAt(x, z) };
+          m.position.set(x, m.userData.y, z); m.scale.setScalar(pr.size || 1.4); m.visible = false;
+          g.add(m); parts.push(m);
+        }
       } else if (pr.type === 'heads') {
         // 石の顔を、浜に一列にならべる：heads: [[x, z], …] を t0〜t1 で順に（顔は rot の向き）
         g.position.set(0, 0, 0); g.rotation.y = 0;
@@ -684,6 +703,16 @@
           m.position.set(Math.sin(k * 1.7 + t) * 0.4 + u * u * (pr.wind || 3), 2.2 + u * H, Math.cos(k * 2.3) * 0.4);
           m.scale.set(sc, sc * 0.8, sc);
         }
+      } else if (pr.type === 'items') {
+        const n = Q.parts.length, [jx, jz] = pr.from || pr.at;
+        Q.parts.forEach((m, k) => {
+          const a0 = pr.t0 + (k * (pr.t1 - pr.t0)) / n, e = Math.min(1, Math.max(0, (t - a0) / 0.6)), U0 = m.userData;
+          m.visible = t >= a0;
+          const jy = yAt(jx, jz) + 3.6;
+          m.position.set(jx + (U0.x - jx) * e, U0.y + (jy - U0.y) * (1 - e) + Math.sin(e * Math.PI) * 2.5, jz + (U0.z - jz) * e);
+          m.rotation.y = (1 - e) * 6;
+          if (U0.kind === 'snake' && pr.snakeAt != null && t > pr.snakeAt) { const w = t - pr.snakeAt; m.position.x += w * 2.2; m.position.z += Math.sin(w * 6) * 0.4; m.rotation.y = Math.sin(w * 8) * 0.4; }
+        });
       } else if (pr.type === 'heads') {
         const n = Q.parts.length;
         Q.parts.forEach((m, k) => { const a0 = pr.t0 + (k * (pr.t1 - pr.t0)) / n; m.visible = t >= a0; const e = Math.min(1, (t - a0) / 0.25); m.scale.setScalar((pr.size || 1) * (e < 1 ? 0.5 + 0.5 * e + 0.15 * Math.sin(e * Math.PI) : 1)); });
