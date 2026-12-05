@@ -748,7 +748,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     if (!P.init || d > 30 * k) { P.x = tx; P.z = tz; P.init = true; ex = ez = d = 0; }
     const moving = d > 0.45 * k;
     if (moving) {
-      const step = Math.min(d, Math.max(6 * k, d * 3.2) * dt);
+      const step = Math.min(d, Math.max(6 * k, d * 3.2) * dt * (P.kind === 'turtle' ? 0.55 : 1)); // 子ガメは、のんびり
       P.x += (ex / d) * step;
       P.z += (ez / d) * step;
       P.idle = 0;
@@ -757,7 +757,10 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     const sd = dirx * right.x + dirz * right.z;
     if (Math.abs(sd) > 0.05 * Math.hypot(dirx, dirz)) P.facing = sd > 0 ? 1 : -1;
     let f = PET_FR.idle, lift = 0;
-    if (moving) f = Math.floor(ph * (P.kind === 'crab' ? 12 : 9)) % 2 ? PET_FR.walkA : PET_FR.walkB;
+    if (moving) {
+      f = Math.floor(ph * (P.kind === 'crab' ? 12 : P.kind === 'turtle' ? 4 : 9)) % 2 ? PET_FR.walkA : PET_FR.walkB;
+      if (P.kind === 'chick') lift = Math.abs(Math.sin(ph * 11)) * 0.35; // ぴょこぴょこ
+    }
     else if (P.kind === 'cat') {
       if (s.anim === 'sleep' || P.idle > 9) f = PET_FR.spA;
       else if (P.idle > 1.6) f = P.idle % 7 > 5.8 ? PET_FR.spB : PET_FR.sit;
@@ -771,6 +774,12 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       else if (ph % 9 > 6) f = PET_FR.spB; // 草を食べる
     } else if (P.kind === 'crab') {
       f = ph % 11 > 9 ? PET_FR.spB : Math.floor(ph * 2) % 2 ? PET_FR.spA : PET_FR.idle;
+    } else if (P.kind === 'chick') {
+      if (s.anim === 'sleep' || P.idle > 12) f = PET_FR.sit;
+      else if (s.anim === 'cheer') f = Math.floor(ph * 10) % 2 ? PET_FR.spB : PET_FR.idle; // ぱたぱた
+      else f = ph % 3 < 1.2 ? (Math.floor(ph * 6) % 2 ? PET_FR.spA : PET_FR.idle) : PET_FR.idle; // 地面をつつく
+    } else if (P.kind === 'turtle') {
+      f = ph % 13 > 10 ? PET_FR.spB : ph % 6 < 1.4 ? PET_FR.spA : PET_FR.idle; // 首をのばす・甲らにかくれる
     }
     const y = petGround(P.x, P.z, a.y);
     P.sp.center.set(0.5, 1 / PET_H);

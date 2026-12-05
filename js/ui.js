@@ -62,7 +62,7 @@ const monthDay = (ymd) => {
   return m ? `${Number(m[1])}/${Number(m[2])}` : '';
 };
 
-export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onSheetChange, onRecenter, onLabels, onSound, onTryOn, now = () => Date.now() }) {
+export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onSheetChange, onRecenter, onLabels, onSound, onTryOn, onItemsChanged, now = () => Date.now() }) {
   const body = document.body;
   const panel = $('panel');
   const sheet = $('sheet');
@@ -518,9 +518,9 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   // 着せかえの入口（試着はだれでも。買うのはその姿のまま）
   function wardrobeBox(p, index) {
     if (p.anonymous || p.sample) return null;
-    return el('button', { class: 'wd-open', type: 'button', on: { click: () => openWardrobe({ person: p, onTry: (items) => onTryOn?.(index, items) }) } }, [
-      el('span', { class: 'wd-open-icons', 'aria-hidden': 'true' }, [itemIcon('hand', 'balloon', 'red'), itemIcon('pet', 'cat', 'tora'), itemIcon('pet', 'dog', 'shiba')]),
-      el('span', { class: 'wd-open-main' }, [el('b', { text: '着せかえ・ペット' }), el('span', { text: p.items ? '持ち物を見る・ほかも試す' : '風船やネコを、試しにつけてみる' })]),
+    return el('button', { class: 'wd-open', type: 'button', on: { click: () => openWardrobe({ person: p, onTry: (items) => onTryOn?.(index, items), onClaimed: () => { onItemsChanged?.(index); if (selected === index && currentView === 'detail') showIslander(index); } }) } }, [
+      el('span', { class: 'wd-open-icons', 'aria-hidden': 'true' }, [itemIcon('pet', 'chick', 'yellow'), itemIcon('pet', 'cat', 'tora'), itemIcon('pet', 'dog', 'shiba')]),
+      el('span', { class: 'wd-open-main' }, [el('b', { text: '着せかえ・ペット' }), el('span', { text: p.items ? '持ち物を見る・ほかも試す' : 'ヒヨコと子ガメは無料。ネコや風船も試せる' })]),
       el('span', { class: 'wd-open-go', 'aria-hidden': 'true', text: '›' }),
     ]);
   }

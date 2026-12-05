@@ -1,7 +1,8 @@
 // お店の品物のドット絵：手に持つ物（風船・ランタン・風車）、ペット（ネコ・イヌ・子ヤギ・ヤドカリ・オウム）、お店のアイコン。
 // 島民のスプライト（pixelart.js の 18×24）と同じ1ドットの大きさで描く。
 
-import { makeCanvas, outlineRegion, pixelBuffer, INK, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, RING_PAL, GOGGLE_PAL, CROWN_PAL, ringColor } from './pixelart.js';
+import { makeCanvas, outlineRegion, pixelBuffer, INK, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, RING_PAL, GOGGLE_PAL, CROWN_PAL, SHELL_PAL, HIBISCUS_PAL, ringColor } from './pixelart.js';
+const LEAFC = '#4fae4a';
 
 // ---- 手に持つ物：島民のコマに重ねる「上乗せ」のスプライト ----------------------------
 // 上に OVER_EXTRA ドットの余白（風船が頭の上に浮かぶぶん）。下の 24 ドットは島民のコマとぴったり重なる。
@@ -293,6 +294,53 @@ const PARROT_DOWN = [
   '..............',
 ];
 
+// 無料のペット：ヒヨコ・子ガメ
+const CHICK = [
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '........FFF...',
+  '.......FFFEF..',
+  '...FFFFFFFFFB.',
+  '..FFFWWFFFFF..',
+  '...FFWWFFFF...',
+  '....FFFFFF....',
+  '..............',
+];
+const CHICK_PECK = [
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '...FFFFF......',
+  '..FFFWWFFFFF..',
+  '...FFWWFFFEF..',
+  '....FFFFFFFFB.',
+  '..............',
+];
+const CHICK_FLAP = CHICK.map((r, y) => (y === 7 ? '...FWWFFFFFFB.' : y === 8 ? '..FFWWWFFFFF..' : y === 9 ? '...FFFFFFFF...' : r));
+const CHICK_SIT = ['..............', '..............', '..............', '..............', '..............', '..............', '........FFF...', '.......FFFEF..', '...FFFFFFFFFB.', '..FFFWWFFFFF..', '...FFWWFFFF...', '....FFFFFF....'];
+const TURTLE = [
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '..............',
+  '....SSSSS.....',
+  '...STSSSTS.HH.',
+  '..SSSTTTSSSHHE',
+  '..DDDDDDDDDHH.',
+  '..............',
+];
+const TURTLE_UP = TURTLE.map((r, y) => (y === 7 ? '....SSSSS..HH.' : y === 8 ? '...STSSSTS.HHE' : y === 9 ? '..SSSTTTSSSHH.' : r)); // 首をのばす
+const TURTLE_HIDE = TURTLE.map((r, y) => (y === 8 ? '...STSSSTS....' : y === 9 ? '..SSSTTTSSS...' : y === 10 ? '..DDDDDDDDD...' : r)); // 甲らにかくれる
 const PAL = {
   cat: {
     white: { F: '#f7f3ea', D: '#d6d0c4', W: '#ffffff', E: '#3f6fb5', N: '#f08a9a', K: INK, Z: '#ffffff' },
@@ -313,6 +361,14 @@ const PAL = {
     pink: { S: '#ffc2d6', T: '#e07a9a', R: '#ef6a3c', C: '#d9503f', E: INK, L: '#b8431f' },
     sky: { S: '#bfefff', T: '#4aa8c9', R: '#ef6a3c', C: '#d9503f', E: INK, L: '#b8431f' },
     stripe: { S: '#ffe08a', T: '#e8643c', R: '#ef6a3c', C: '#d9503f', E: INK, L: '#b8431f', pat: 'shellstripe' },
+  },
+  chick: {
+    yellow: { F: '#f6d34a', W: '#e8b830', E: INK, B: '#f0903a', L: '#f0903a' },
+    brown: { F: '#c9945a', W: '#a3713e', E: INK, B: '#f0903a', L: '#e8803a' },
+  },
+  turtle: {
+    green: { S: '#57b86b', T: '#3f8a48', D: '#2f6b38', H: '#a8d878', E: INK },
+    brown: { S: '#b07a4a', T: '#8a5a34', D: '#6e4526', H: '#c8d89a', E: INK },
   },
   parrot: {
     red: { F: '#e8475f', G: '#3f7fe0', Y: '#f6d34a', T: '#3f7fe0', B: '#f4efe2', K: '#5a5470', E: INK },
@@ -452,6 +508,20 @@ function drawPet(put, kind, v, fr) {
     const g = fr === PET_FR.spA ? PARROT_UP : fr === PET_FR.spB ? PARROT_DOWN : PARROT;
     return drawGrid(put, g, pal, pat);
   }
+  if (kind === 'chick') {
+    if (fr === PET_FR.sit) return drawGrid(put, CHICK_SIT, pal, pat);
+    if (fr === PET_FR.spA) { drawGrid(put, CHICK_PECK, pal, pat); return legs(put, [6, 8], 11, 11, pal.L, pal.L); }
+    drawGrid(put, fr === PET_FR.spB ? CHICK_FLAP : CHICK, pal, pat);
+    const xs = fr === PET_FR.walkA ? [5, 8] : fr === PET_FR.walkB ? [6, 9] : [6, 8];
+    return legs(put, xs, 11, 11, pal.L, pal.L);
+  }
+  if (kind === 'turtle') {
+    if (fr === PET_FR.spB) return drawGrid(put, TURTLE_HIDE, pal, pat);
+    drawGrid(put, fr === PET_FR.spA ? TURTLE_UP : TURTLE, pal, pat);
+    const xs = fr === PET_FR.walkA ? [3, 9] : fr === PET_FR.walkB ? [4, 10] : [3, 10];
+    for (const x of xs) put(x, 11, pal.H);
+    return;
+  }
 }
 
 const petCache = new Map();
@@ -515,6 +585,22 @@ export function itemIcon(cat, id, v) {
     const lens = GOGGLE_PAL[v] || GOGGLE_PAL.sky;
     for (let x = 0; x < 16; x++) put(x, 8, '#3a3746');
     for (const x0 of [2, 9]) for (let y = 5; y <= 10; y++) for (let x = x0; x <= x0 + 4; x++) put(x, y, (x === x0 + 1 && y === 6) || (x === x0 + 2 && y === 6) || (x === x0 + 1 && y === 7) ? '#ffffff' : lens);
+  } else if (id === 'shell') {
+    const [a, b] = SHELL_PAL[v] || SHELL_PAL.white;
+    for (let x = 2; x <= 13; x++) put(x, 3 + Math.round(Math.abs(x - 7.5) < 4 ? (4 - Math.abs(x - 7.5)) * 1.1 : 0), '#7a5236'); // ひも
+    const fan = ['..XXXXX..', '.XXXXXXX.', 'XXXXXXXXX', '.XXXXXXX.', '..XXXXX..', '...XXX...'];
+    fan.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === 'X') put(x + 4, y + 8, (x + y) % 3 === 0 ? b : a); });
+    put(8, 7, b);
+  } else if (id === 'hibiscus') {
+    const [a, b] = HIBISCUS_PAL[v] || HIBISCUS_PAL.red;
+    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+      const r = Math.hypot(dx, dy); if (r > 5.3) continue;
+      const ang = Math.atan2(dy, dx), petal = Math.cos(ang * 5);
+      if (r > 3.6 + petal * 1.6) continue;
+      put(8 + dx, 7 + dy, r < 1.4 ? '#f6d34a' : petal > 0.3 && r > 2.5 ? a : b);
+    }
+    put(8, 2, '#f6d34a'); put(8, 3, '#e0a020'); put(8, 4, '#e0a020'); // めしべ
+    put(2, 13, LEAFC); put(3, 12, LEAFC); put(4, 12, LEAFC); put(13, 13, LEAFC); put(12, 12, LEAFC);
   } else if (id === 'crown') {
     const cols = CROWN_PAL[v] || CROWN_PAL.pink;
     const ring = [[1, 9], [2, 10], [3, 10], [4, 11], [5, 11], [6, 11], [7, 11], [8, 11], [9, 11], [10, 11], [11, 10], [12, 10], [13, 9], [14, 8], [1, 8], [2, 7], [13, 7], [12, 6], [3, 6]];

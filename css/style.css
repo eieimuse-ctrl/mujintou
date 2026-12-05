@@ -1713,6 +1713,11 @@ body[data-mode='cave'] #hud, body[data-mode='cave'] #panel, body[data-mode='cave
 .wd-buy { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; font-weight: 800; font-size: 14px; color: var(--ink); text-decoration: none; background: #ffd84a; border: 2px solid var(--ink); border-radius: 8px; box-shadow: 2px 2px 0 var(--ink); }
 .wd-buy.is-soon { background: #ece4cf; color: var(--ink-soft); box-shadow: none; font-size: 12px; }
 .wd-empty { margin: 0; font-size: 13px; color: var(--ink-soft); }
+/* 無料の品物 */
+.wd-free { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); padding: 0 6px; font-size: 10px; font-weight: 800; white-space: nowrap; color: #fff; background: #2f9a5a; border: 2px solid var(--ink); border-radius: 999px; }
+.wd-get { background: #8fe0a8; cursor: pointer; font-family: inherit; }
+.wd-get:disabled { opacity: 0.6; cursor: default; }
+.wd-status { margin: 8px 0 0; padding: 8px 10px; font-size: 13px; font-weight: 700; color: var(--ink); background: #eafbe9; border: 2px solid var(--ink); border-radius: 8px; }
 .wd-try { width: 100%; min-height: 50px; margin: 12px 0 6px; padding: 6px 10px; font-size: 14px; font-weight: 800; color: #fff9e6; background: var(--accent); border: 2px solid var(--ink); border-radius: 10px; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
 .wd-try { display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .wd-try b { font-size: 15px; }

@@ -227,9 +227,9 @@ export function islanderLook(person) {
   const pick = (arr, n) => arr[n % arr.length];
   const jobHat = job.hat && job.hat !== 'none' && (h2 % 100) < 45;
   const ownHats = ['none', 'none', 'none', 'cap', 'beanie', 'ribbon', 'flower', 'bandana'];
-  // お店の小道具（浮き輪・ゴーグル・花かんむり）。頭につけるものは帽子のかわりにかぶる
+  // お店の小道具（浮き輪・ゴーグル・花かんむり・無料の貝がらのネックレスとハイビスカス）。頭につけるものは帽子のかわりにかぶる
   const wear = person.items?.wear || null;
-  const headWear = wear && (wear.id === 'goggles' || wear.id === 'crown');
+  const headWear = wear && (wear.id === 'goggles' || wear.id === 'crown' || wear.id === 'hibiscus');
   return {
     wear,
     shirt,
@@ -270,6 +270,23 @@ export const CROWN_PAL = {
   rainbow: ['#e8475f', '#f6d34a', '#5cc8ff', '#a77ff0'],
 };
 const LEAF = '#4fae4a';
+// 無料の小道具：貝がらのネックレス（胸）・ハイビスカス（髪）
+export const SHELL_PAL = { white: ['#f4ecd8', '#c9b48a'], pink: ['#ffc2d6', '#e07a9a'], sky: ['#bfefff', '#4aa8c9'] };
+export const HIBISCUS_PAL = { red: ['#e8475f', '#b8203a'], pink: ['#ff8fc8', '#e0609e'], yellow: ['#f6d34a', '#e0a020'] };
+const CORD = '#7a5236';
+function drawShell(P, v) {
+  const [a, b] = SHELL_PAL[v] || SHELL_PAL.white;
+  P(6, 10, CORD); P(7, 11, CORD); P(10, 10, CORD); P(9, 11, CORD); // ひも
+  P(8, 11, a); P(8, 12, b); P(7, 12, a); P(9, 12, a); // 貝（扇の形）
+  P(8, 13, b);
+}
+function drawHibiscus(P, v, hs) {
+  const [a, b] = HIBISCUS_PAL[v] || HIBISCUS_PAL.red;
+  const y = hs === 7 ? 3 : 4; // アフロは少し上
+  P(4, y - 1, a); P(3, y, a); P(5, y, a); P(4, y + 1, a); P(3, y - 1, b); P(5, y + 1, b); // 花びら
+  P(4, y, '#f6d34a'); // まん中
+  P(6, y + 1, LEAF); P(5, y + 2, LEAF); // 葉っぱ
+}
 
 // 浮き輪の1マスの色（x: 列、row: 0 上・1 まん中・2 下）
 export function ringColor(v, x, row) {
@@ -368,8 +385,9 @@ function drawPose(px0, look, frame) {
     P(5, 10, skin); P(10, 10, skin);
   }
 
-  // 浮き輪（腰のまわり。手はその上にのる）
+  // 浮き輪（腰のまわり。手はその上にのる）・貝がらのネックレス（胸）
   if (look.wear?.id === 'ring') drawRing(P, look.wear.v);
+  else if (look.wear?.id === 'shell') drawShell(P, look.wear.v);
 
   // 頭
   R(5, 6, 11, 8, skin);
@@ -496,6 +514,7 @@ function drawPose(px0, look, frame) {
   // 頭の小道具（ゴーグル・花かんむり）
   if (look.wear?.id === 'goggles') drawGoggles(P, R, look.wear.v, hs);
   else if (look.wear?.id === 'crown') drawCrown(P, look.wear.v, hs);
+  else if (look.wear?.id === 'hibiscus') drawHibiscus(P, look.wear.v, hs);
 
   // 腕と道具
   const tool = look.tool;

@@ -46,6 +46,10 @@ Object.assign(state, { day: story.day || 3, sample: false, base: story.base ?? {
 const itemsPath = process.env.ITEMS || path.join(path.dirname(storyPath), '..', 'input', 'items.json');
 const ITEMS = fs.existsSync(itemsPath) ? JSON.parse(fs.readFileSync(itemsPath, 'utf8')) : null;
 if (ITEMS) console.log('お店の品物:', Object.keys(ITEMS).length, '人');
+// 無料でもらった品物：FREE=ファイル、または input/free.json（Firebase の free/ を12時に保存したもの）。無ければ出さない
+const freePath = process.env.FREE || path.join(path.dirname(storyPath), '..', 'input', 'free.json');
+const FREE = fs.existsSync(freePath) ? JSON.parse(fs.readFileSync(freePath, 'utf8')) : null;
+if (FREE) console.log('無料の品物:', Object.keys(FREE).length, '人');
 const DATA = {
   state,
   islanders: { updatedAt: '2026-11-19', islanders: castPeople },
@@ -81,6 +85,7 @@ page.on('request', (req) => {
   if (m) return req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(DATA[m[1]]) });
   // お店の品物（items/）：その回の input/items.json（12時に取得）があれば、それを使う。無ければ品物なし
   if (/\/data\/items\.json/.test(u)) return ITEMS ? req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(ITEMS) }) : req.respond({ status: 404, body: '' });
+  if (/\/data\/free\.json/.test(u)) return FREE ? req.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(FREE) }) : req.respond({ status: 404, body: '' });
   return req.continue();
 });
 await page.goto(`http://127.0.0.1:${PORT}/index.html?debug&nosw&freeze&t=${BASE_T}`, { waitUntil: 'load', timeout: 120000 });

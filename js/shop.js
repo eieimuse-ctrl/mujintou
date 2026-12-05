@@ -5,6 +5,10 @@
 //   client_reference_id = <種類（大文字）>-<品物>-<色>_<島民番号>（例 PET-dog-shiba_aoto-0820）で開く。
 //   島民番号は config.js の supporterKey（Instagram ID の「.」を「-」に）。ID は小文字だけなので、大文字の頭で名札（島民番号だけ）と見分けられる。
 // 反映：運用（Muse）が Firebase の items/<島民番号>/<種類> = { "id": "dog", "v": "shiba", "since": "<ISO日時>" } を書く。PWA は読むだけ。
+//
+// 無料の品物（free: true）：試着画面の「無料でもらう」で、PWA が Firebase の free/<島民番号>/<種類> = { id, v, at } を書く（すぐ島に出る）。
+//   1つの種類に1つまで（もらいなおすと入れかわる）。同じ種類で買った品物があれば、島ではそちらが出る。
+//   書けるのは無料の品物と色だけ（Firebase のルール：docs/OPERATIONS.md）。もらった数で、島がひらかれているかが分かる。
 
 export const SHOP_ORDER = ['hand', 'wear', 'pet'];
 
@@ -25,6 +29,8 @@ export const SHOP = {
       ring: { name: '浮き輪', note: 'いつでも泳げる', v: { red: ['赤と白', '#e8475f'], sky: ['水色', '#5cc8ff'], yellow: ['黄', '#f6d34a'], donut: ['ドーナツ', '#ff9ac8'], melon: ['スイカ', '#3f9a45'] } },
       goggles: { name: 'ゴーグル', note: '探検の気分', vLabel: 'レンズ', v: { sky: ['水色', '#5cc8ff'], yellow: ['黄', '#f6d34a'], pink: ['桃', '#ff8fc8'], black: ['黒', '#4a4656'] } },
       crown: { name: '花かんむり', note: '頭に花がさく', v: { pink: ['桃', '#ff8fc8'], white: ['白', '#ffffff'], yellow: ['黄', '#f6d34a'], blue: ['青', '#5cc8ff'], rainbow: ['にじ', 'rainbow'] } },
+      shell: { name: '貝がらのネックレス', free: true, note: '浜でひろった貝がらを、ひもに通した', vLabel: '貝', v: { white: ['白い貝', '#f4ecd8'], pink: ['桃色の貝', '#ffc2d6'], sky: ['水色の貝', '#bfefff'] } },
+      hibiscus: { name: 'ハイビスカス', free: true, note: '南の島の花を、髪にさす', v: { red: ['赤', '#e8475f'], pink: ['桃', '#ff8fc8'], yellow: ['黄', '#f6d34a'] } },
     },
   },
   pet: {
@@ -36,6 +42,8 @@ export const SHOP = {
       goat: { name: '子ヤギ', note: 'ときどき、ぴょんと跳ねる', v: { white: ['白', '#f7f3ea'], brown: ['茶', '#b07a4a'], black: ['黒', '#3b3846'], spot: ['ぶち', 'spot'] } },
       crab: { name: 'ヤドカリ', note: 'はさみをふりながら、よこ歩き。ときどき貝にかくれる', vLabel: '貝', v: { white: ['白い貝', '#f4ecd8'], pink: ['桃色の貝', '#ffc2d6'], sky: ['水色の貝', '#bfefff'], stripe: ['しましまの貝', '#ffe08a'] } },
       parrot: { name: 'オウム', note: '肩にのって、ときどき頭の上をひとまわり飛ぶ', v: { red: ['赤', '#e8475f'], bluegold: ['青と黄', '#3f7fe0'], green: ['緑', '#57b86b'], white: ['白', '#ffffff'] } },
+      chick: { name: 'ヒヨコ', free: true, note: 'ぴょこぴょこ、ついてくる。止まると地面をつつく', v: { yellow: ['黄', '#f6d34a'], brown: ['茶', '#c9945a'] } },
+      turtle: { name: '子ガメ', free: true, note: 'のんびり、ついてくる。ときどき甲らにかくれる', vLabel: '甲ら', v: { green: ['緑', '#57b86b'], brown: ['茶', '#b07a4a'] } },
     },
   },
 };
@@ -48,6 +56,8 @@ export const SHOP_LINKS = {
 };
 
 export const itemOf = (cat, id) => SHOP[cat]?.items?.[id] || null;
+export const isFree = (cat, id) => !!itemOf(cat, id)?.free;
+export const hasFree = (cat) => Object.values(SHOP[cat]?.items || {}).some((it) => it.free);
 export const variantName = (cat, id, v) => itemOf(cat, id)?.v?.[v]?.[0] || '';
 export const itemLabel = (cat, id, v) => {
   const it = itemOf(cat, id);
@@ -68,8 +78,8 @@ export function parseItemRef(ref) {
 }
 export const buyUrl = (cat, id, v, key) => (SHOP_LINKS[cat] ? `${SHOP_LINKS[cat]}?client_reference_id=${encodeURIComponent(itemRef(cat, id, v, key))}` : '');
 
-// Firebase の items/<島民番号> を、カタログにある品物だけに整える（無い色は最初の色に）
-export function normalizeItems(raw) {
+// Firebase の items/<島民番号> を、カタログにある品物だけに整える（無い色は最初の色に）。freeOnly：無料の品物だけ（free/ 用）
+export function normalizeItems(raw, { freeOnly = false } = {}) {
   if (!raw || typeof raw !== 'object') return null;
   const out = {};
   for (const cat of SHOP_ORDER) {
@@ -77,9 +87,16 @@ export function normalizeItems(raw) {
     if (!x || typeof x !== 'object') continue;
     const id = String(x.id || '');
     const it = itemOf(cat, id);
-    if (!it) continue;
+    if (!it || (freeOnly && !it.free)) continue;
     const v = it.v[String(x.v || '')] ? String(x.v) : firstVariant(cat, id);
     out[cat] = { id, v };
   }
+  return Object.keys(out).length ? out : null;
+}
+
+// 島に出る品物：種類ごとに、買った品物があればそれ、なければ無料でもらった品物
+export function mergeItems(paid, free) {
+  const out = {};
+  for (const cat of SHOP_ORDER) { const x = paid?.[cat] || free?.[cat]; if (x) out[cat] = x; }
   return Object.keys(out).length ? out : null;
 }
