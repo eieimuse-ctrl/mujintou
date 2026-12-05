@@ -430,6 +430,39 @@ def board_egg(base, d, n, x0, x1):
         d.rectangle([x0 + 10, 1010, x1 - 10, 1110], fill=(70, 150, 210, 120))
     return base
 
+def board_gold(base, d, n, x0, x1):
+    """豆知識：金は、なぜさびない？（鉄の釘はさびる・金の延べ棒は光ったまま）"""
+    import math
+    gx, ix, cy = W // 2 + 190, W // 2 - 230, 820
+    # 鉄（左）：n>=1 でさびる
+    d.rectangle([ix - 34, cy - 230, ix + 34, cy + 150], fill=(150, 156, 166))
+    d.rectangle([ix - 80, cy - 260, ix + 80, cy - 220], fill=(150, 156, 166))
+    if n >= 1:
+        import random as _r
+        rr = _r.Random(7)
+        for _ in range(26):
+            x, y = rr.uniform(ix - 32, ix + 26), rr.uniform(cy - 250, cy + 140); r = rr.uniform(8, 20)
+            d.ellipse([x, y, x + r, y + r * 0.8], fill=(160, 82, 38))
+        for k, (dx, dy) in enumerate([(-130, -120), (110, -40), (-120, 60)]):  # 水のつぶ・空気
+            d.ellipse([ix + dx - 16, cy + dy - 22, ix + dx + 16, cy + dy + 22], fill=(120, 190, 240))
+        d.text((ix - 70, cy + 180), '鉄', font=font(54, True), fill=(255, 255, 255))
+    # 金（右）：n>=2 で光ったまま
+    if n >= 2:
+        d.polygon([(gx - 150, cy + 60), (gx + 150, cy + 60), (gx + 110, cy - 40), (gx - 110, cy - 40)], fill=(232, 184, 48))
+        d.polygon([(gx - 110, cy - 40), (gx + 110, cy - 40), (gx + 90, cy - 70), (gx - 90, cy - 70)], fill=(246, 211, 74))
+        for k in range(4):
+            a = k * math.pi / 2 + 0.4; sx, sy = gx + math.cos(a) * 190, cy - 20 + math.sin(a) * 140
+            d.line([(sx - 22, sy), (sx + 22, sy)], fill=(255, 250, 200), width=6); d.line([(sx, sy - 22), (sx, sy + 22)], fill=(255, 250, 200), width=6)
+        d.text((gx - 30, cy + 180), '金', font=font(54, True), fill=(255, 214, 74))
+    if n >= 3:  # 3300年
+        d.rounded_rectangle([gx - 150, cy - 300, gx + 150, cy - 200], 20, fill=(255, 214, 74))
+        d.text((gx - 118, cy - 290), '約3300年', font=font(56, True), fill=(40, 30, 20))
+    if n >= 4:  # 王水：ビーカー
+        bx, by = W // 2, 1080
+        d.rectangle([bx - 70, by - 120, bx + 70, by], outline=(230, 230, 230), width=6)
+        d.rectangle([bx - 64, by - 70, bx + 64, by - 6], fill=(240, 190, 80, 200))
+    return base
+
 def board(base, B, t):
     """豆知識コーナー：黒板と、木の舟の断面図（steps の時刻で1段ずつ描き足す）"""
     d = ImageDraw.Draw(base, 'RGBA')
@@ -442,6 +475,7 @@ def board(base, B, t):
     n = sum(1 for a in st if t >= a)
     cx, by, sc = W // 2, 960, 1.0
     if B.get('kind') == 'egg': return board_egg(base, d, n, x0, x1)
+    if B.get('kind') == 'gold': return board_gold(base, d, n, x0, x1)
     # 断面図：U の形の船体
     def shell(w, h, th, col):
         d.polygon([(cx - w, by - h), (cx - w + th, by - h), (cx - th // 2, by - th), (cx + th // 2, by - th), (cx + w - th, by - h), (cx + w, by - h), (cx + th, by), (cx - th, by)], fill=col)
