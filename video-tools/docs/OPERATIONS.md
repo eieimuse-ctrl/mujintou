@@ -15,7 +15,7 @@ Claude の使用量を節約するため、動画の作成と確認は Muse の�
 ## 2. 毎日の流れ
 | 時刻 | 作業 |
 |---|---|
-| 12:00 | Muse：前の投稿のコメント（API で読めた分だけ。スクショで補わない）と名簿を取得して push |
+| 12:00 | Muse：前の投稿のコメント（API で読めた分だけ。スクショで補わない）と名簿を取得して push。お店の `items/` と無料の `free/` も `epN/input/` に保存（下の「無料の品物」） |
 | 〜13:30 | Claude：台本（`epN/build_story.py`）・キャプション・固定コメント |
 | 〜15:00 | Muse：`build_story.py` → `run.sh`。ナレーションの表・プレビュー・表紙・manifest を送る |
 | 〜17:30 | えいいちさんが確認 → 直しがあれば Claude が台本を直し、Muse が作り直す |
@@ -194,7 +194,7 @@ Claude の使用量を節約するため、動画の作成と確認は Muse の�
 
 ## 島のお店：持ち物・小道具・ペット（2026-11-30 から）
 - 見た目だけ。投票・コメントの採用・ステージの出番には一切関係させない
-- 品物と色・種類の一覧は `js/shop.js` の `SHOP`。値段：持ち物（風船・ランタン・風車）200円／小道具（浮き輪・ゴーグル・花かんむり）300円／ペット（ネコ・イヌ・子ヤギ・ヤドカリ・オウム）500円
+- 品物と色・種類の一覧は `js/shop.js` の `SHOP`。値段：持ち物（風船・ランタン・風車）200円／小道具（浮き輪・ゴーグル・花かんむり）300円／ペット（ネコ・イヌ・子ヤギ・ヤドカリ・オウム）500円。無料の品物もある（下の「無料の品物」）
 - 島民の詳細の「着せかえ・ペット」から、だれでも試着できる（試着の姿＝島に出る姿）。「この姿で島を歩かせてみる」は自分の画面だけで1分
 - **購入リンク**：`js/shop.js` の `SHOP_LINKS` に、種類ごとの Stripe Payment Link（200円・300円・500円）を入れる（オーナー）。空のあいだはボタンが「もうすぐ買えます」
 - 購入リンクには `client_reference_id=<種類>-<品物>-<色>_<島民番号>` が付く（例 `PET-dog-shiba_aoto-0820`）。島民番号だけのものは名札
@@ -204,3 +204,38 @@ Claude の使用量を節約するため、動画の作成と確認は Muse の�
 - **色・種類の変更**：本人から Instagram の DM で頼まれたら、無料で書きかえる（同じ品物の中で）
 - **外す**：本人（贈られた人も）が外してほしいと言ったら、すぐ消す。返金は返金方針のとおり
 - **動画**：12時の取得で Firebase の `items/` を `video-tools/epN/input/items.json` に保存すると、録画（rec.mjs）でも持ち物・ペットが映る。品物で出番を増やすことはしない
+
+## 無料の品物（2026-12-05 から。PWA が開かれているかの目安）
+- 品物：小道具「貝がらのネックレス」（白・桃・水色）・「ハイビスカス」（赤・桃・黄）、ペット「ヒヨコ」（黄・茶）・「子ガメ」（緑・茶）。一覧は `js/shop.js` の `free: true` の品物
+- だれでも、島民の詳細の「着せかえ・ペット」→ 品物をえらぶ →「無料でもらう」で、すぐ島に出る（押した人の画面はその場で。ほかの人には次に開いたとき）
+- 1つの種類（小道具・ペット）に1つまで。もらいなおすと入れかわる。お金を払った品物がある種類では、払った品物のほうが出る
+- 書く場所：PWA が Firebase の `free/<島民番号>/<種類>` = `{"id": "chick", "v": "yellow", "at": "<ISO日時>"}` を直接書く（運用の手作業はいらない）。`items/`・`supporters/` には書かない。匿名の島民・漂流中の人にはボタンを出さない
+- 見た目だけ。投票・コメントの採用・ステージの出番には一切関係させない（有料の品物と同じ）
+- **Firebase のルール（オーナーが1回だけ）**：Firebase コンソール → Realtime Database → ルール で、`"mujintou": { … }` の中に、下の `"free"` を足す（ほかの行はそのまま）。足すまでは「いまは、もらえませんでした」と出て、島には出ない
+  - 書けるのは、無料の品物と色の組み合わせだけ。消すことはできない（消すのはコンソールから）
+  - 無料の品物を増やすときは、`js/shop.js` とこのルールの両方に足す
+
+```json
+{
+  "free": {
+    ".read": true,
+    "$key": {
+      ".validate": "$key.length <= 40 && $key.matches(/^[A-Za-z0-9_-]+$/)",
+      "wear": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'v', 'at']) && newData.child('at').isString() && newData.child('at').val().length <= 40 && ((newData.child('id').val() === 'shell' && (newData.child('v').val() === 'white' || newData.child('v').val() === 'pink' || newData.child('v').val() === 'sky')) || (newData.child('id').val() === 'hibiscus' && (newData.child('v').val() === 'red' || newData.child('v').val() === 'pink' || newData.child('v').val() === 'yellow')))",
+        "$other": { ".validate": "$other === 'id' || $other === 'v' || $other === 'at'" }
+      },
+      "pet": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'v', 'at']) && newData.child('at').isString() && newData.child('at').val().length <= 40 && ((newData.child('id').val() === 'chick' && (newData.child('v').val() === 'yellow' || newData.child('v').val() === 'brown')) || (newData.child('id').val() === 'turtle' && (newData.child('v').val() === 'green' || newData.child('v').val() === 'brown')))",
+        "$other": { ".validate": "$other === 'id' || $other === 'v' || $other === 'at'" }
+      }
+    }
+  }
+}
+```
+
+- **数える**：`python3 video-tools/ops/free_count.py` で、もらった島民の数・品物ごと・日ごと（日本時間）・直近24時間・名簿に無い番号が出る。もらいなおしても1人は1人
+- **動画**：12時の取得で `python3 video-tools/ops/free_count.py --save video-tools/epN/input/free.json` を実行しておくと、録画（rec.mjs）でも無料の品物が映る（`items.json` と同じ扱い。無ければ映らない）。品物で出番を増やすことはしない
+- **外す**：本人が外してほしいと言ったら、コンソールで `free/<島民番号>` を消す

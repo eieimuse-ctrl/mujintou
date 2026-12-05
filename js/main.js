@@ -41,6 +41,8 @@ const ui = createUI({
     app?.orbit.overview();
   },
   onTryOn: (index, items) => tryOn(index, items),
+  // 無料の品物をもらったとき：島のその人の姿をすぐ変える（試着中なら試着をおえる）
+  onItemsChanged: (index) => { if (tryState?.index === index) endTry(true); app?.actors.setTryOn(index, null); },
   onSound: (on, fromTap) => {
     if (!on) return sound.disable();
     if (fromTap) return sound.enable();

@@ -4,7 +4,8 @@
 
 import { islanderAtlas, islanderLook, FRAME_W, FRAME_H, FRAMES } from './pixelart.js';
 import { handAtlas, petAtlas, itemIcon, lanternOffset, OVER_H, OVER_EXTRA, PHASES, PET_W, PET_H, PET_FR, PARROT_FEET, LANTERN } from './petart.js';
-import { SHOP, SHOP_ORDER, itemOf, itemLabel, firstVariant, buyUrl } from './shop.js';
+import { SHOP, SHOP_ORDER, itemOf, itemLabel, firstVariant, buyUrl, isFree, hasFree } from './shop.js';
+import { claimFreeItem } from './data.js';
 import { supporterKey } from './config.js';
 
 function el(tag, props = {}, children = []) {
@@ -131,15 +132,17 @@ export function createPuppet(canvas, opts = {}) {
         const target = pup.x - pup.facing * 15;
         const d = target - pet.x;
         const pm = Math.abs(d) > 1.2;
-        if (pm) { pet.x += Math.sign(d) * Math.min(Math.abs(d), (Math.abs(d) * 2.6 + 10) * dt); pet.idle = 0; pet.facing = d > 0 ? 1 : -1; }
+        if (pm) { pet.x += Math.sign(d) * Math.min(Math.abs(d), (Math.abs(d) * 2.6 + 10) * dt * (kind === 'turtle' ? 0.55 : 1)); pet.idle = 0; pet.facing = d > 0 ? 1 : -1; }
         else { pet.idle += dt; pet.facing = pup.x > pet.x ? 1 : -1; }
         let f = PET_FR.idle, lift = 0;
         const ph = t * 1.0;
-        if (pm) f = Math.floor(t * (kind === 'crab' ? 12 : 9)) % 2 ? PET_FR.walkA : PET_FR.walkB;
+        if (pm) { f = Math.floor(t * (kind === 'crab' ? 12 : kind === 'turtle' ? 4 : 9)) % 2 ? PET_FR.walkA : PET_FR.walkB; if (kind === 'chick') lift = Math.floor(t * 11) % 2; }
         else if (kind === 'cat') f = pet.idle > 5 ? PET_FR.spA : pet.idle > 1.2 ? (pet.idle % 4 > 3.2 ? PET_FR.spB : PET_FR.sit) : PET_FR.idle;
         else if (kind === 'dog') { if (frame === FRAMES.cheer) { f = PET_FR.walkA; lift = Math.round(Math.abs(Math.sin(t * 9)) * 3); } else f = Math.floor(t * 7) % 2 ? PET_FR.spA : PET_FR.spB; }
         else if (kind === 'goat') { const c = ph % 3.2; if (c < 0.5) { f = PET_FR.spA; lift = Math.round(Math.sin((c / 0.5) * Math.PI) * 4); } else if (ph % 7 > 5) f = PET_FR.spB; }
         else if (kind === 'crab') f = ph % 8 > 6.8 ? PET_FR.spB : Math.floor(t * 2) % 2 ? PET_FR.spA : PET_FR.idle;
+        else if (kind === 'chick') f = frame === FRAMES.cheer ? (Math.floor(t * 10) % 2 ? PET_FR.spB : PET_FR.idle) : ph % 3 < 1.2 ? (Math.floor(t * 6) % 2 ? PET_FR.spA : PET_FR.idle) : PET_FR.idle;
+        else if (kind === 'turtle') f = ph % 9 > 7 ? PET_FR.spB : ph % 5 < 1.2 ? PET_FR.spA : PET_FR.idle;
         drawFrame(st.pet, f * PET_W, (pet.facing > 0 ? 0 : 1) * PET_H, PET_W, PET_H, pet.x - 8, groundY - 13 - lift);
       }
     }
@@ -213,10 +216,15 @@ export function showcaseCanvas(person) {
 }
 
 // ---- 着せかえの画面 ----
-// person: 島民（items があれば持っている物）。onTry(items): 「この姿で島を歩かせてみる」
-export function openWardrobe({ person, onTry }) {
+// person: 島民（items があれば持っている物。paidItems：買った物、freeItems：無料でもらった物）。onTry(items): 「この姿で島を歩かせてみる」
+// onClaimed(): 無料の品物をもらって、島の姿が変わったとき
+export function openWardrobe({ person, onTry, onClaimed }) {
   document.getElementById('wardrobe')?.remove();
-  const owned = person.items || {};
+  let owned = person.items || {};
+  const paidOf = () => person.paidItems || {};
+  const freeOf = () => person.freeItems || {};
+  let status = ''; // 無料の品物をもらったときのお知らせ
+  let busy = false;
   const sel = { hand: owned.hand || null, wear: owned.wear || null, pet: owned.pet || null };
   let cat = 'pet';
   let night = false;
@@ -238,20 +246,22 @@ export function openWardrobe({ person, onTry }) {
   function render() {
     // 種類のタブ
     tabs.replaceChildren(...SHOP_ORDER.map((c) => el('button', { class: 'wd-tab', type: 'button', role: 'tab', 'aria-selected': String(c === cat), on: { click: () => { cat = c; render(); } } }, [
-      el('span', { class: 'wd-tab-name', text: SHOP[c].label }), el('span', { class: 'wd-tab-price', text: `${SHOP[c].price}円` }),
+      el('span', { class: 'wd-tab-name', text: SHOP[c].label }), el('span', { class: 'wd-tab-price', text: hasFree(c) ? `${SHOP[c].price}円・無料あり` : `${SHOP[c].price}円` }),
     ])));
     // 品物
     const S = SHOP[cat];
     const btns = [el('button', { class: 'wd-item wd-none', type: 'button', 'aria-pressed': String(!sel[cat]), on: { click: () => { sel[cat] = null; refreshPuppet(false); render(); } } }, [el('span', { class: 'wd-item-icon wd-item-none', text: 'なし' })])];
     for (const [id, it] of Object.entries(S.items)) {
       const on = sel[cat]?.id === id;
-      const v = on ? sel[cat].v : owned[cat]?.id === id ? owned[cat].v : firstVariant(cat, id);
+      const mine = paidOf()[cat]?.id === id ? paidOf()[cat] : freeOf()[cat]?.id === id ? freeOf()[cat] : null;
+      const v = on ? sel[cat].v : mine ? mine.v : firstVariant(cat, id);
       const icon = itemIcon(cat, id, v);
       icon.className = 'wd-icon';
       btns.push(el('button', { class: 'wd-item', type: 'button', 'aria-pressed': String(on), on: { click: () => { sel[cat] = { id, v }; refreshPuppet(true); render(); } } }, [
         icon,
         el('span', { class: 'wd-item-name', text: it.name }),
-        owned[cat]?.id === id ? el('span', { class: 'wd-owned', text: '持っている' }) : null,
+        it.free ? el('span', { class: 'wd-free', text: '無料' }) : null,
+        paidOf()[cat]?.id === id ? el('span', { class: 'wd-owned', text: '持っている' }) : freeOf()[cat]?.id === id ? el('span', { class: 'wd-owned', text: 'もらった' }) : null,
       ]));
     }
     items.replaceChildren(...btns);
@@ -272,16 +282,45 @@ export function openWardrobe({ person, onTry }) {
         }),
       );
     } else vars.hidden = true;
-    // 買うもの
+    // 買うもの・もらうもの
     const lines = [];
+    const paid = paidOf(), free = freeOf();
     for (const c of SHOP_ORDER) {
       const s = sel[c];
       if (!s) continue;
       const label = itemLabel(c, s.id, s.v);
-      if (same(s, owned[c])) { lines.push(el('div', { class: 'wd-line is-owned' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: '✓ 持っている' })])); continue; }
-      if (owned[c] && owned[c].id === s.id) { lines.push(el('div', { class: 'wd-line' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: '色・種類の変更は、InstagramのDMで（無料）' })])); continue; }
+      const nameOf = (x) => itemOf(c, x.id)?.name || '';
+      if (isFree(c, s.id)) {
+        // 無料の品物：ボタンを押すと、すぐ島に出る
+        if (same(s, free[c])) {
+          lines.push(el('div', { class: 'wd-line is-owned' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: paid[c] ? `✓ もらった（島では、買った${nameOf(paid[c])}が出ます）` : '✓ もらった・島に出ています' })]));
+          continue;
+        }
+        if (paid[c]) {
+          lines.push(el('div', { class: 'wd-line' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: `買った${nameOf(paid[c])}があるので、島ではそちらが出ます` })]));
+          continue;
+        }
+        const btn = el('button', { class: 'wd-buy wd-get', type: 'button', text: busy ? 'もらっています…' : '無料でもらう' });
+        btn.disabled = busy;
+        btn.addEventListener('click', async () => {
+          if (busy) return;
+          busy = true; status = ''; render();
+          const ok = await claimFreeItem(person, c, s.id, s.v);
+          busy = false;
+          if (ok) { owned = person.items || {}; status = `${label}をもらいました！ 島に出ています`; onClaimed?.(); refreshPuppet(true); }
+          else status = 'いまは、もらえませんでした。少しあとで、もう一度ためしてね';
+          render();
+        });
+        lines.push(el('div', { class: 'wd-line' }, [
+          el('span', { class: 'wd-line-main' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-sub', text: free[c] ? `いまの${nameOf(free[c])}と入れかわります` : 'すぐ島に出ます（みんなに見えます）' })]),
+          btn,
+        ]));
+        continue;
+      }
+      if (same(s, paid[c])) { lines.push(el('div', { class: 'wd-line is-owned' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: '✓ 持っている' })])); continue; }
+      if (paid[c] && paid[c].id === s.id) { lines.push(el('div', { class: 'wd-line' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: '色・種類の変更は、InstagramのDMで（無料）' })])); continue; }
       const url = buyUrl(c, s.id, s.v, key);
-      const swap = owned[c] ? `買うと、いまの${itemOf(c, owned[c].id)?.name || ''}と入れかわります` : '';
+      const swap = paid[c] ? `買うと、いまの${nameOf(paid[c])}と入れかわります` : free[c] ? `買うと、無料の${nameOf(free[c])}のかわりに島に出ます` : '';
       lines.push(el('div', { class: 'wd-line' }, [
         el('span', { class: 'wd-line-main' }, [el('span', { class: 'wd-line-name', text: label }), swap ? el('span', { class: 'wd-line-sub', text: swap }) : null]),
         url
@@ -289,6 +328,7 @@ export function openWardrobe({ person, onTry }) {
           : el('span', { class: 'wd-buy is-soon', text: `${SHOP[c].price}円・もうすぐ買えます` }),
       ]));
     }
+    if (status) lines.push(el('p', { class: 'wd-status', role: 'status', text: status }));
     cart.replaceChildren(...(lines.length ? lines : [el('p', { class: 'wd-empty', text: '上から選ぶと、ここに出ます' })]));
     const any = SHOP_ORDER.some((c) => sel[c]);
     tryBtn.disabled = !any;
@@ -315,6 +355,7 @@ export function openWardrobe({ person, onTry }) {
       tryBtn,
       el('ul', { class: 'wd-notes' }, [
         el('li', { text: '島の物語や投票には影響しません' }),
+        el('li', { text: '「無料」の品物は、ボタンを押すとすぐ島に出ます。1つの種類に1つまで（もらいなおすと入れかわります）' }),
         el('li', { text: '支払い確認後、翌日までに反映されます' }),
         el('li', { text: '色や種類は、あとからInstagramのDMで変えられます（無料）' }),
         el('li', { text: 'ほかの人の島民にも贈れます。贈られた人が外してほしいときは、すぐ外します' }),

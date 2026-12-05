@@ -4,7 +4,7 @@
 import { DEFAULT_ISLAND_NAME, DATA_URLS, DEMO_DATA_URLS, RTDB_BASE, BARRIERS, DEFAULT_BARRIER, supporterKey } from './config.js';
 import { DISTRICTS, DISTRICT_INDEX, DISTRICT_ALIASES, MAP_VERSION, HALF, V1_HALF } from './terrain.js';
 import { drifterColor } from './drift.js';
-import { normalizeItems } from './shop.js';
+import { normalizeItems, mergeItems, itemOf, isFree } from './shop.js';
 
 async function fetchJson(url, { timeoutMs = 0 } = {}) {
   if (!timeoutMs) {
@@ -62,7 +62,7 @@ export async function loadData({ demo = false } = {}) {
       return optional ? fetchJson(localUrl).catch(() => null) : fetchJson(localUrl);
     }
   };
-  const [stateRaw, rosterRaw, driftRaw, supRaw, itemsRaw] = await Promise.all([
+  const [stateRaw, rosterRaw, driftRaw, supRaw, itemsRaw, freeRaw] = await Promise.all([
     loadOne('state', urls.state, false),
     loadOne('islanders', urls.islanders, false),
     loadOne('drifters', urls.drifters, true),
@@ -70,19 +70,49 @@ export async function loadData({ demo = false } = {}) {
     fetchJson(`${RTDB_BASE}/supporters.json`, { timeoutMs: 4000 }).catch(() => null),
     // お店の品物（items/<島民番号>）。届かないときは同梱の data/items.json（動画の録画用。ふだんは無い）
     fetchJson(`${RTDB_BASE}/items.json`, { timeoutMs: 4000 }).catch(() => fetchJson('./data/items.json').catch(() => null)),
+    // 無料でもらった品物（free/<島民番号>）。届かなくても島は開く
+    fetchJson(`${RTDB_BASE}/free.json`, { timeoutMs: 4000 }).catch(() => fetchJson('./data/free.json').catch(() => null)),
   ]);
-  return markItems(markSupporters(normalizeData(stateRaw, rosterRaw, driftRaw), supRaw), itemsRaw);
+  return markItems(markSupporters(normalizeData(stateRaw, rosterRaw, driftRaw), supRaw), itemsRaw, freeRaw);
 }
 
 // items/ に載っている島民に items: { hand, wear, pet } を付ける（見た目だけ。匿名の島民には付けない）
-export function markItems(data, raw) {
+export function markItems(data, raw, freeRaw = null) {
   const ok = raw && typeof raw === 'object';
+  const okFree = freeRaw && typeof freeRaw === 'object';
   for (const p of data.islanders || []) {
-    const it = ok && !p.anonymous ? normalizeItems(raw[supporterKey(p.id)]) : null;
+    if (p.anonymous) { delete p.items; delete p.paidItems; delete p.freeItems; continue; }
+    const key = supporterKey(p.id);
+    const paid = ok ? normalizeItems(raw[key]) : null;
+    const free = okFree ? normalizeItems(freeRaw[key], { freeOnly: true }) : null;
+    if (paid) p.paidItems = paid; else delete p.paidItems;
+    if (free) p.freeItems = free; else delete p.freeItems;
+    const it = mergeItems(paid, free);
     if (it) p.items = it;
     else delete p.items;
   }
   return data;
+}
+
+// 無料の品物をもらう：Firebase の free/<島民番号>/<種類> に書く（書けるのは無料の品物と色だけ。ルールは運用メモ）。
+// 成功したら person の freeItems・items をその場で更新して true
+export async function claimFreeItem(person, cat, id, v) {
+  if (!person || person.anonymous || person.sample || !isFree(cat, id) || !itemOf(cat, id)?.v?.[v]) return false;
+  const key = supporterKey(person.id);
+  const body = { id, v, at: new Date().toISOString() };
+  try {
+    const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), 8000) : 0;
+    const res = await fetch(`${RTDB_BASE}/free/${encodeURIComponent(key)}/${cat}.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl?.signal });
+    clearTimeout(timer);
+    if (!res.ok) return false;
+  } catch {
+    return false;
+  }
+  person.freeItems = { ...(person.freeItems || {}), [cat]: { id, v } };
+  const it = mergeItems(person.paidItems || null, person.freeItems);
+  if (it) person.items = it;
+  return true;
 }
 
 // supporters/ に載っている島民に supporter: true を付ける（名札の飾りだけに使う。匿名の島民には付けない）
