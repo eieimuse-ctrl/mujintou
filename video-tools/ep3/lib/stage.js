@@ -535,8 +535,10 @@
           body.add(boxMesh(HL * 0.35, H * 0.44, side(HL * 0.35) + sd * 0.6, H * 0.4, H * 0.12, 2.4, '#e88aa0'));       // ほっぺ
           body.add(boxMesh(HL * 1.6, H * 0.3, sd * (W + H * 0.9), H * 1.6, H * 0.14, H * 1.8, '#3c5a82'));  // むなびれ
         }
-        body.add(boxMesh(G.L + H * 0.8, H * 0.18, 0, H * 1.6, H * 0.14, W * 3.4, '#3c5a82'));             // 尾びれ
-        body.add(boxMesh(G.L + H * 1.5, H * 0.18, 0, H * 0.4, H * 0.15, W * 0.6, '#2a4060'));
+        // 尾びれは空に向けて立てる（PWA の js/whale.js と同じ。寝かせると浜をおおってしまう）
+        body.add(boxMesh(G.L + H * 0.12, H * 0.6, 0, H * 0.4, H * 1.0, W * 0.4, '#3c5a82'));
+        body.add(boxMesh(G.L + H * 0.3, H * 1.4, 0, H * 0.26, H * 0.6, W * 1.3, '#3c5a82'));                 // 尾びれ
+        body.add(boxMesh(G.L + H * 0.3, H * 1.75, 0, H * 0.28, H * 0.16, W * 0.3, '#2a4060'));
         for (let k = 0; k < 7; k++) spout.add(boxMesh(HL * 0.9 + (k % 2) * 1.5, H + 3 + k * H * 0.32, (k % 3 - 1) * 2, H * (0.3 - k * 0.02), H * 0.34, H * (0.3 - k * 0.02), k % 2 ? '#e8f6ff' : '#ffffff'));
         for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) spout.add(boxMesh(HL * 0.9, H + 3 + H * 2.2 - k * H * 0.25, sd * (H * 0.25 + k * H * 0.22), H * 0.2, H * 0.2, H * 0.2, '#ffffff'));
         g.add(body); g.add(spout);

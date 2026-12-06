@@ -276,8 +276,27 @@ async function buildIsland({ state, islanders, drifters = [] }) {
       world.addBuildingMesh({ id: src.id, type: src.type, typeLabel: def.label, name: src.name || def.label, builtDay: src.builtDay, note: src.note || '', x: src.x, y, z: src.z, rot: src.rot, boxes: def.boxes, spots: [], far: true });
     }
     if (state.day >= WHALE_DAY) world.addBuildingMesh(whaleBuilding()); // 20日目〜：島と島をつなぐクジラ
+    // 島民が立たない所（建物のまわり）：お出かけ（adventure.js）が使う
+    return farBuildings.map((src) => { const make = BUILDING_TYPES[src.type]; if (!make) return null; const def = make(src); const r = def.boxes.reduce((m, b) => Math.max(m, Math.hypot(Math.abs(b.p[0]) + b.s[0] / 2, Math.abs(b.p[2]) + b.s[2] / 2)), 0); return { x: src.x, z: src.z, r: r + 0.8 }; }).filter(Boolean);
   }
-  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: [], torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day, night: () => world.night(), onFar: (far) => placeFarBuildings(far) });
+  // 元の島で、お出かけの島民が立ってよい所：歩ける所で、木・ヤシ・松の葉の下でない所（上から見ると隠れてしまう）
+  const canopy = new Uint8Array(terrain.N ? terrain.N * terrain.N : 384 * 384);
+  const TN = Math.round(Math.sqrt(canopy.length)), TC = 2, TH = (TN * TC) / 2;
+  for (const d of deco) {
+    if (!d.blocks) continue;
+    const r = d.kind === 'tree' || d.kind === 'palm' || d.kind === 'pine' ? 2.8 : 1.2;
+    for (let j = Math.floor((d.z - r + TH) / TC); j <= Math.floor((d.z + r + TH) / TC); j++) for (let i = Math.floor((d.x - r + TH) / TC); i <= Math.floor((d.x + r + TH) / TC); i++) if (i >= 0 && j >= 0 && i < TN && j < TN) canopy[j * TN + i] = 1;
+  }
+  // （ふだんの行動範囲の外でも、お出かけなら行ける。地面があって、段差のきわでなく、建物の敷地でない所）
+  const mainOk = (x, z) => {
+    const i = Math.floor((x + TH) / TC), j = Math.floor((z + TH) / TC);
+    if (i < 1 || j < 1 || i >= TN - 1 || j >= TN - 1 || canopy[j * TN + i] || built.blocked.has(terrain.idx(i, j))) return false;
+    const h = terrain.heightAt(x, z);
+    if (h < 1) return false;
+    for (const [ox, oz] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]]) if (Math.abs(terrain.heightAt(x + ox, z + oz) - h) > 1) return false;
+    return true;
+  };
+  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: [], torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day, night: () => world.night(), onFar: (far) => placeFarBuildings(far), mainOk });
   sim.setShow(() => actors.showNow());
   actors.setLabels(labelsPref);
   labelsActors = actors;
