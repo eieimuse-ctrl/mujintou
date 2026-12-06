@@ -4,7 +4,7 @@
 // 漂流者（drift.js）も同じスプライトで、沖の海に腰から下を沈めて描く（名前ラベルの出し方と上限は島民と共通）。
 
 import { BUILDING_TYPES } from './buildings.js';
-import { whaleTopAt, WHALE_DAY } from './whale.js';
+import { whaleSurfaceAt, underWhale, WHALE_DAY } from './whale.js';
 import { createAdventures } from './adventure.js';
 import { addFarIsland, FAR_LANDING, FAR_CENTER } from './farisland.js';
 import * as THREE from '../lib/three.module.js';
@@ -192,7 +192,7 @@ function pixelTexture(canvas) {
 }
 
 // drifters: 漂流者（data.js の正規化済み）、drifts: その場所と揺れ方（drift.js の layoutDrifters。drifters と同じ並び）
-export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, farIsland = false, stages = [], day = 1, night = null, onFar = null, mainOk = null }) {
+export function createActors({ scene, islanders, sim, labelLayer, drifters = [], drifts = [], heightAt = null, torchPosts = [], torchEvery = 5, mysteries = [], beast = null, sheep = null, caves = [], caveOpened = false, farIsland = false, stages = [], day = 1, night = null, onFar = null, mainMap = null }) {
   let featured = null; // 鑑賞モード：舞台の出演者は名札を必ず出す
   let labelsOn = true; // 名札の表示（ボタンで消せる。消していても、選んだ人の名札は出す）
   const bubbleTex = {};
@@ -377,8 +377,10 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   let far = null; // 海の向こうの島（ensureFar で作る）
   const groundAt0 = (x, z) => (x > 1000 && far ? Math.max(0.45, far.floorAt(x, z)) : Math.max(0.45, (heightAt && heightAt(x, z)) || 0)); // 向こうの島では、その地面（遺跡の台の上は台の高さ）
   // 20日目〜：クジラの背中の上なら、背中の高さ
-  const groundAt = (x, z) => { const g = groundAt0(x, z); if (!far || day < WHALE_DAY) return g; const w = whaleTopAt(x, z); return w != null && w > g ? w : g; };
-  const advs = createAdventures({ islanders, day, mainOk });
+  const groundAt = (x, z) => { const g = groundAt0(x, z); if (!far || day < WHALE_DAY) return g; const w = whaleSurfaceAt(x, z); return w != null && w > g ? w : g; };
+  // ステージの出番がある人は、その前後にお出かけしない
+  const busyAt = (i, t) => { if (!stageB) return false; const sh = showAt(islanders, day, t); return !!sh && sh.members.includes(i); };
+  const advs = createAdventures({ islanders, day, sim, mainMap, busyAt });
   const qTex = pixelTexture(questionCanvas());
   const stepGeo = new THREE.CircleGeometry(0.42, 8);
   stepGeo.rotateX(-Math.PI / 2);
@@ -471,7 +473,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   // 作るのに時間がかかるので、島をひらいたあと（ensureFar）に作る。動画の録画（?freeze）はすぐ作る
   function ensureFar() {
     if (far || !farEnabled) return far;
-    far = addFarIsland(scene);
+    far = addFarIsland(scene, { skip: day >= WHALE_DAY ? (x, z) => underWhale(x, z, 4) : null });
     let farObs = [];
     if (onFar) try { farObs = onFar(far) || []; } catch (e) { console.warn(e); }
     {
@@ -684,7 +686,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
 
   // ペットが立つ地面（向こうの島の上なら、その島の高さ。飼い主と大きくちがうときは飼い主の高さ）
   function petGround(x, z, ownerY) {
-    const gy = far && Math.abs(x - FAR_CENTER.x) < 420 && Math.abs(z - FAR_CENTER.z) < 420 ? Math.max(0.45, far.floorAt(x, z), whaleTopAt(x, z) ?? 0) : groundAt(x, z);
+    const gy = far && Math.abs(x - FAR_CENTER.x) < 420 && Math.abs(z - FAR_CENTER.z) < 420 ? Math.max(0.45, far.floorAt(x, z), (day >= WHALE_DAY && whaleSurfaceAt(x, z)) || 0) : groundAt(x, z);
     return Math.abs(gy - ownerY) < 3 ? gy : ownerY;
   }
 

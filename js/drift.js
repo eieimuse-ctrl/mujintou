@@ -38,7 +38,7 @@ export function driftAxes() {
 // 戻り値：[{ id, x, z, nx, nz, tx, tz, along, off, clearance, bobSpeed, bobPhase, swaySpeed, swayPhase, hash }]
 //   along: 漂着地点から岸に沿ったずれ、off: 岸（その線上でいちばん沖にある陸）からの距離、
 //   clearance: いちばん近い陸までのおおよその距離
-export function layoutDrifters(drifters, terrain, { avoid = [] } = {}) {
+export function layoutDrifters(drifters, terrain, { avoid = [], avoidAt = null } = {}) {
   const { nx, nz, tx, tz } = driftAxes();
   const isLand = (x, z) => terrain.heightAt(x, z) >= 1;
   // まわり（半径 r）に陸が無いか
@@ -50,7 +50,7 @@ export function layoutDrifters(drifters, terrain, { avoid = [] } = {}) {
         if (isLand(x + Math.cos(ang) * rr, z + Math.sin(ang) * rr)) return false;
       }
     }
-    return !avoid.some((p) => Math.hypot(p.x - x, p.z - z) < ROCK_GAP);
+    return !avoid.some((p) => Math.hypot(p.x - x, p.z - z) < ROCK_GAP) && !(avoidAt && avoidAt(x, z));
   };
   // 岸に沿って along ずれた線の上で、いちばん沖にある陸の先（漂着地点の線から沖へ測った距離）
   const coast = new Map();
