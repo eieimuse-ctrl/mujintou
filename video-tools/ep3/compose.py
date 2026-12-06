@@ -463,6 +463,36 @@ def board_gold(base, d, n, x0, x1):
         d.rectangle([bx - 64, by - 70, bx + 64, by - 6], fill=(240, 190, 80, 200))
     return base
 
+def board_whale(base, d, n, x0, x1):
+    """豆知識：クジラの潮吹きの正体（頭の上の鼻の穴から吐いた息が、冷えて白い霧になる）"""
+    cx, cy = W // 2 - 40, 900
+    blue, dark = (70, 110, 160), (40, 70, 110)
+    d.rounded_rectangle([cx - 330, cy - 90, cx + 250, cy + 110], 90, fill=blue)        # からだ
+    d.polygon([(cx + 230, cy), (cx + 340, cy - 90), (cx + 360, cy - 70), (cx + 290, cy + 10), (cx + 360, cy + 90), (cx + 340, cy + 110)], fill=blue)  # しっぽ
+    d.rounded_rectangle([cx - 320, cy + 30, cx + 200, cy + 110], 50, fill=(225, 232, 240))  # おなか
+    d.ellipse([cx - 250, cy - 30, cx - 222, cy - 2], fill=(255, 255, 255)); d.ellipse([cx - 244, cy - 24, cx - 230, cy - 10], fill=(28, 26, 46))
+    d.line([(cx - 320, cy + 30), (cx - 200, cy + 40)], fill=dark, width=6)
+    bh = (cx - 150, cy - 88)                                                              # 鼻の穴（噴気孔）
+    d.ellipse([bh[0] - 16, bh[1] - 8, bh[0] + 16, bh[1] + 8], fill=dark)
+    if n >= 1:  # 息の矢印
+        for k in range(3):
+            y = bh[1] - 40 - k * 50
+            d.polygon([(bh[0] - 14, y), (bh[0] + 14, y), (bh[0], y - 30)], fill=(255, 214, 74))
+        d.text((bh[0] + 30, bh[1] - 150), '息', font=font(52, True), fill=(255, 214, 74))
+    if n >= 2:
+        d.ellipse([bh[0] - 40, bh[1] - 22, bh[0] + 40, bh[1] + 22], outline=(255, 214, 74), width=6)
+        d.text((bh[0] - 150, bh[1] + 30), '鼻の穴', font=font(40, True), fill=(255, 255, 255))
+    if n >= 3:  # 霧
+        import random as _r
+        rr = _r.Random(3)
+        for _ in range(14):
+            x, y, r = bh[0] + rr.uniform(-90, 90), bh[1] - rr.uniform(120, 300), rr.uniform(26, 50)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(235, 244, 252))
+    if n >= 4:  # 9メートル
+        d.line([(cx + 120, bh[1] - 300), (cx + 120, bh[1])], fill=(255, 214, 74), width=6)
+        d.text((cx + 140, bh[1] - 190), '約9m', font=font(54, True), fill=(255, 214, 74))
+    return base
+
 def board(base, B, t):
     """豆知識コーナー：黒板と、木の舟の断面図（steps の時刻で1段ずつ描き足す）"""
     d = ImageDraw.Draw(base, 'RGBA')
@@ -476,6 +506,7 @@ def board(base, B, t):
     cx, by, sc = W // 2, 960, 1.0
     if B.get('kind') == 'egg': return board_egg(base, d, n, x0, x1)
     if B.get('kind') == 'gold': return board_gold(base, d, n, x0, x1)
+    if B.get('kind') == 'whale': return board_whale(base, d, n, x0, x1)
     # 断面図：U の形の船体
     def shell(w, h, th, col):
         d.polygon([(cx - w, by - h), (cx - w + th, by - h), (cx - th // 2, by - th), (cx + th // 2, by - th), (cx + w - th, by - h), (cx + w, by - h), (cx + th, by), (cx - th, by)], fill=col)
