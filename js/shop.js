@@ -26,24 +26,24 @@ export const SHOP = {
     label: '小道具',
     price: 300,
     items: {
+      shell: { name: '貝がらのネックレス', free: true, note: '浜でひろった貝がらを、ひもに通した', vLabel: '貝', v: { white: ['白い貝', '#f4ecd8'], pink: ['桃色の貝', '#ffc2d6'], sky: ['水色の貝', '#bfefff'] } },
+      hibiscus: { name: 'ハイビスカス', free: true, note: '南の島の花を、髪にさす', v: { red: ['赤', '#e8475f'], pink: ['桃', '#ff8fc8'], yellow: ['黄', '#f6d34a'] } },
       ring: { name: '浮き輪', note: 'いつでも泳げる', v: { red: ['赤と白', '#e8475f'], sky: ['水色', '#5cc8ff'], yellow: ['黄', '#f6d34a'], donut: ['ドーナツ', '#ff9ac8'], melon: ['スイカ', '#3f9a45'] } },
       goggles: { name: 'ゴーグル', note: '探検の気分', vLabel: 'レンズ', v: { sky: ['水色', '#5cc8ff'], yellow: ['黄', '#f6d34a'], pink: ['桃', '#ff8fc8'], black: ['黒', '#4a4656'] } },
       crown: { name: '花かんむり', note: '頭に花がさく', v: { pink: ['桃', '#ff8fc8'], white: ['白', '#ffffff'], yellow: ['黄', '#f6d34a'], blue: ['青', '#5cc8ff'], rainbow: ['にじ', 'rainbow'] } },
-      shell: { name: '貝がらのネックレス', free: true, note: '浜でひろった貝がらを、ひもに通した', vLabel: '貝', v: { white: ['白い貝', '#f4ecd8'], pink: ['桃色の貝', '#ffc2d6'], sky: ['水色の貝', '#bfefff'] } },
-      hibiscus: { name: 'ハイビスカス', free: true, note: '南の島の花を、髪にさす', v: { red: ['赤', '#e8475f'], pink: ['桃', '#ff8fc8'], yellow: ['黄', '#f6d34a'] } },
     },
   },
   pet: {
     label: 'ペット',
     price: 500,
     items: {
+      chick: { name: 'ヒヨコ', free: true, note: 'ぴょこぴょこ、ついてくる。止まると地面をつつく', v: { yellow: ['黄', '#f6d34a'], brown: ['茶', '#c9945a'] } },
+      turtle: { name: '子ガメ', free: true, note: 'のんびり、ついてくる。ときどき甲らにかくれる', vLabel: '甲ら', v: { green: ['緑', '#57b86b'], brown: ['茶', '#b07a4a'] } },
       cat: { name: 'ネコ', note: 'のんびり屋。止まると座って、そのうち丸くなって眠る', v: { white: ['白', '#f7f3ea'], black: ['黒', '#3b3846'], tora: ['茶トラ', '#f0a04a'], mike: ['三毛', 'mike'], saba: ['サバトラ', '#a7a7b3'], gray: ['灰', '#8f96a8'] } },
       dog: { name: 'イヌ', note: 'いつもうれしそう。しっぽをふって、ついてくる', vLabel: '犬種', v: { shiba: ['柴', '#e0913f'], kuroshiba: ['黒柴', '#3b3846'], dachs: ['ダックス', '#8a4b25'], poodle: ['プードル', '#e8b27a'], corgi: ['コーギー', '#e0893a'], dalmatian: ['ダルメシアン', '#ffffff'] } },
       goat: { name: '子ヤギ', note: 'ときどき、ぴょんと跳ねる', v: { white: ['白', '#f7f3ea'], brown: ['茶', '#b07a4a'], black: ['黒', '#3b3846'], spot: ['ぶち', 'spot'] } },
       crab: { name: 'ヤドカリ', note: 'はさみをふりながら、よこ歩き。ときどき貝にかくれる', vLabel: '貝', v: { white: ['白い貝', '#f4ecd8'], pink: ['桃色の貝', '#ffc2d6'], sky: ['水色の貝', '#bfefff'], stripe: ['しましまの貝', '#ffe08a'] } },
       parrot: { name: 'オウム', note: '肩にのって、ときどき頭の上をひとまわり飛ぶ', v: { red: ['赤', '#e8475f'], bluegold: ['青と黄', '#3f7fe0'], green: ['緑', '#57b86b'], white: ['白', '#ffffff'] } },
-      chick: { name: 'ヒヨコ', free: true, note: 'ぴょこぴょこ、ついてくる。止まると地面をつつく', v: { yellow: ['黄', '#f6d34a'], brown: ['茶', '#c9945a'] } },
-      turtle: { name: '子ガメ', free: true, note: 'のんびり、ついてくる。ときどき甲らにかくれる', vLabel: '甲ら', v: { green: ['緑', '#57b86b'], brown: ['茶', '#b07a4a'] } },
     },
   },
 };
