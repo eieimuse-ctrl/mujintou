@@ -266,5 +266,22 @@ export function addFarIsland(scene) {
   im.name = 'farDeco';
   group.add(im);
   scene.add(group);
-  return { group, terrain: T, heightAt: T.heightAt, ruins: { x: FAR_CENTER.x + ru.x, z: FAR_CENTER.z + ru.z, y: ry }, volcano: { x: FAR_CENTER.x + vo.x, z: FAR_CENTER.z + vo.z } };
+  // 島民が立てない所（1マス＝1）：木・しだ・岩・水晶・ヤシ・遺跡の石。木の葉の下も入れる（上から見ると隠れてしまう）。
+  // 小さな花や貝は踏めるので入れない。遺跡のまんなかの台（9×9）は、上に立てる床（floorAt）
+  const ON = N * CELL, blocked = new Uint8Array(ON * ON);
+  for (const b of boxes) {
+    const [x, y, z, w, hh, d] = b;
+    if (hh < 0.55 && w < 0.6 && d < 0.6) continue;               // 花・貝
+    if (hh <= 0.6 && w >= 8) continue;                            // 遺跡の台
+    const gx = FAR_CENTER.x + x, gz = FAR_CENTER.z + z;
+    if (y - hh / 2 > T.heightAt(gx, gz) + 12) continue;           // 火口の煙
+    const x0 = Math.max(0, Math.floor(x - w / 2 - 0.7 + HALF)), x1 = Math.min(ON - 1, Math.floor(x + w / 2 + 0.7 + HALF));
+    const z0 = Math.max(0, Math.floor(z - d / 2 - 0.7 + HALF)), z1 = Math.min(ON - 1, Math.floor(z + d / 2 + 0.7 + HALF));
+    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) blocked[j * ON + i] = 1;
+  }
+  const blockedAt = (wx, wz) => { const i = Math.floor(wx - FAR_CENTER.x + HALF), j = Math.floor(wz - FAR_CENTER.z + HALF); return i < 0 || j < 0 || i >= ON || j >= ON || blocked[j * ON + i] === 1; };
+  const RX = FAR_CENTER.x + ru.x, RZ = FAR_CENTER.z + ru.z;
+  const floorAt = (wx, wz) => (Math.abs(wx - RX) < 4.5 && Math.abs(wz - RZ) < 4.5 ? ry + 0.6 : T.heightAt(wx, wz));
+  const biomeAt = (wx, wz) => { const i = clamp(Math.floor((wx - FAR_CENTER.x) / CELL + N / 2), 0, N - 1), j = clamp(Math.floor((wz - FAR_CENTER.z) / CELL + N / 2), 0, N - 1); return T.biome[T.idx(i, j)]; };
+  return { group, terrain: T, heightAt: T.heightAt, floorAt, blockedAt, biomeAt, BIOME: B, ruins: { x: RX, z: RZ, y: ry }, volcano: { x: FAR_CENTER.x + vo.x, z: FAR_CENTER.z + vo.z } };
 }
