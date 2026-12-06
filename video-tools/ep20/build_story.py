@@ -73,7 +73,7 @@ HOOK, OVER2, T1, T2 = 3.0, 5.4, 7.6, 9.6
 STEP = 1.95
 R0 = T2
 TP = R0 + STEP * len(BEATS) + 0.2           # 笛を吹くと、ペットがかけてくる
-TW = TP + 4.8                               # 浜で思いきり吹くと…クジラ
+TW = TP + 6.3                               # 浜で思いきり吹くと…クジラ
 TWU = TW + 4.4                              # 背中が道になる
 T3 = TW + 9.4                               # 豆知識
 K1, K2, K3, K4 = T3 + 2.9, T3 + 5.2, T3 + 7.5, T3 + 9.8
@@ -235,8 +235,9 @@ overlay = {
         *cap_items,
         {'text': '笛を吹くと…', 'from': TP + 0.05, 'to': TP + 1.6, 'y': 290, 'size': 64},
         {'text': '自分のペットがかけてきた！', 'from': TP + 1.6, 'to': TW, 'y': 290, 'size': 62, 'color': [255, 214, 74]},
-        {'text': 'ペットを連れて、島を歩ける', 'from': TP + 1.8, 'to': TW, 'y': LOW, 'size': 52, 'color': [255, 214, 74]},
-        {'text': '島で名前を検索 →「着せかえ・ペット」', 'from': TP + 1.8, 'to': TW, 'y': LOW + 85, 'size': 40},
+        {'text': 'ペットを連れて、島を歩ける', 'from': TP + 1.8, 'to': TW, 'y': LOW - 130, 'size': 54, 'color': [255, 214, 74]},
+        {'text': '島で、自分の名前を検索', 'from': TP + 3.1, 'to': TW, 'y': LOW, 'size': 66},
+        {'text': '→「着せかえ・ペット」', 'from': TP + 3.1, 'to': TW, 'y': LOW + 105, 'size': 66, 'color': [255, 214, 74]},
         {'text': '浜で、思いきり吹くと…', 'from': TW + 0.05, 'to': TW + 1.6, 'y': 290, 'size': 64},
         {'text': '巨大クジラ！？', 'from': TW + 1.6, 'to': TW + 2.6, 'y': 290, 'size': 84, 'color': [255, 214, 74]},
         {'text': '背中が、島と島をつなぐ道に！', 'from': TW + 2.8, 'to': TWU, 'y': 290, 'size': 60, 'color': [255, 214, 74]},
@@ -263,7 +264,8 @@ narr = [
     {'at': T1 + 0.1, 'until': T2, 'text': 'フォローといいねで、あなたも。'},
 ] + [{'at': R0 + k * STEP + 0.2, 'until': R0 + (k + 1) * STEP, 'text': b[5]} for k, b in enumerate(BEATS)] + [
     {'at': TP + 0.1, 'until': TP + 1.6, 'text': '笛を吹くと…'},
-    {'at': TP + 1.7, 'until': TW, 'text': 'ペットがかけてきた！'},
+    {'at': TP + 1.6, 'until': TP + 3.1, 'text': 'ペットがかけてきた！'},
+    {'at': TP + 3.2, 'until': TW, 'text': '島で名前を検索すると、ペットを連れて歩けるよ。'},
     {'at': TW + 0.1, 'until': TW + 1.6, 'text': '思いきり吹くと…'},
     {'at': TW + 1.7, 'until': TW + 2.7, 'text': 'クジラ！？'},
     {'at': TW + 2.8, 'until': TWU, 'text': '背中が、道に！'},
