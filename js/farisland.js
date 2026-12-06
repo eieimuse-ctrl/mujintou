@@ -127,7 +127,7 @@ function nearestTex(canvas, repeat) {
 }
 
 // シーンに島を置く。返り値の group は、動画などで見え方を変えたいときに使う
-export function addFarIsland(scene) {
+export function addFarIsland(scene, { skip = null } = {}) {
   const T = generateFarTerrain();
   const { h, biome, idx, at, seed } = T;
   const group = new THREE.Group();
@@ -196,6 +196,7 @@ export function addFarIsland(scene) {
   const vox = (x, y, z, w, hh, d, c) => boxes.push([x, y, z, w, hh, d, c]);
   const deco = (i, j, y, b, roll, r2, r3) => {
     const x = (i - N / 2 + 0.5) * CELL + (r2 - 0.5) * 0.8, z = (j - N / 2 + 0.5) * CELL + (r3 - 0.5) * 0.8;
+    if (skip && skip(FAR_CENTER.x + x, FAR_CENTER.z + z)) return; // 20日目〜：クジラの頭をのせた浜には、木や岩を置かない
     if ((x - ONSEN.x) ** 2 + (z - ONSEN.z) ** 2 < 700) return; // ジャングルの奥の温泉のまわりは、ひらけている（17日目〜 温泉宿）
     const s = 0.8 + r2 * 0.6, va = Math.floor(r3 * 4);
     if (b === B.JUNGLE) {
@@ -266,22 +267,27 @@ export function addFarIsland(scene) {
   im.name = 'farDeco';
   group.add(im);
   scene.add(group);
-  // 島民が立てない所（1マス＝1）：木・しだ・岩・水晶・ヤシ・遺跡の石。木の葉の下も入れる（上から見ると隠れてしまう）。
+  // 島民が立てない所（1マス＝1）。solid＝通り抜けられない物（幹・しだ・岩・水晶・ヤシ・石の顔・柱）、
+  // cover＝頭の上をおおう物（木の葉・ヤシの葉・アーチ）：歩いて下を通るのはよいが、立ち止まると上から見て隠れる。
   // 小さな花や貝は踏めるので入れない。遺跡のまんなかの台（9×9）は、上に立てる床（floorAt）
-  const ON = N * CELL, blocked = new Uint8Array(ON * ON);
+  const ON = N * CELL, solid = new Uint8Array(ON * ON), cover = new Uint8Array(ON * ON);
   for (const b of boxes) {
     const [x, y, z, w, hh, d] = b;
     if (hh < 0.55 && w < 0.6 && d < 0.6) continue;               // 花・貝
     if (hh <= 0.6 && w >= 8) continue;                            // 遺跡の台
-    const gx = FAR_CENTER.x + x, gz = FAR_CENTER.z + z;
-    if (y - hh / 2 > T.heightAt(gx, gz) + 12) continue;           // 火口の煙
+    const gx = FAR_CENTER.x + x, gz = FAR_CENTER.z + z, ground = T.heightAt(gx, gz), bottom = y - hh / 2;
+    if (bottom > ground + 12) continue;                           // 火口の煙
+    const g = bottom > ground + 1.5 ? cover : solid;
     const x0 = Math.max(0, Math.floor(x - w / 2 - 0.7 + HALF)), x1 = Math.min(ON - 1, Math.floor(x + w / 2 + 0.7 + HALF));
     const z0 = Math.max(0, Math.floor(z - d / 2 - 0.7 + HALF)), z1 = Math.min(ON - 1, Math.floor(z + d / 2 + 0.7 + HALF));
-    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) blocked[j * ON + i] = 1;
+    for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) g[j * ON + i] = 1;
   }
-  const blockedAt = (wx, wz) => { const i = Math.floor(wx - FAR_CENTER.x + HALF), j = Math.floor(wz - FAR_CENTER.z + HALF); return i < 0 || j < 0 || i >= ON || j >= ON || blocked[j * ON + i] === 1; };
+  const gidx = (wx, wz) => { const i = Math.floor(wx - FAR_CENTER.x + HALF), j = Math.floor(wz - FAR_CENTER.z + HALF); return i < 0 || j < 0 || i >= ON || j >= ON ? -1 : j * ON + i; };
+  const solidAt = (wx, wz) => { const k = gidx(wx, wz); return k < 0 || solid[k] === 1; };
+  const coverAt = (wx, wz) => { const k = gidx(wx, wz); return k >= 0 && cover[k] === 1; };
+  const blockedAt = (wx, wz) => solidAt(wx, wz) || coverAt(wx, wz);
   const RX = FAR_CENTER.x + ru.x, RZ = FAR_CENTER.z + ru.z;
   const floorAt = (wx, wz) => (Math.abs(wx - RX) < 4.5 && Math.abs(wz - RZ) < 4.5 ? ry + 0.6 : T.heightAt(wx, wz));
   const biomeAt = (wx, wz) => { const i = clamp(Math.floor((wx - FAR_CENTER.x) / CELL + N / 2), 0, N - 1), j = clamp(Math.floor((wz - FAR_CENTER.z) / CELL + N / 2), 0, N - 1); return T.biome[T.idx(i, j)]; };
-  return { group, terrain: T, heightAt: T.heightAt, floorAt, blockedAt, biomeAt, BIOME: B, ruins: { x: RX, z: RZ, y: ry }, volcano: { x: FAR_CENTER.x + vo.x, z: FAR_CENTER.z + vo.z } };
+  return { group, terrain: T, heightAt: T.heightAt, floorAt, blockedAt, solidAt, coverAt, biomeAt, BIOME: B, ruins: { x: RX, z: RZ, y: ry }, volcano: { x: FAR_CENTER.x + vo.x, z: FAR_CENTER.z + vo.z } };
 }
