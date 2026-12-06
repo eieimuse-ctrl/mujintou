@@ -6,7 +6,7 @@
   → 小箱をあけると、予想がぜんぶ：異世界の光（寒天パーティー）・昔の住人の手紙と地図（コタつむり・🐸ま🐸・ふゆたこ・あおすけ）・
      カギ（姫奈）・爆発スイッチ（Ryuji）・ふしぎな玉（なふちぃぃ）・食べ物とふしぎな豆（はると・budoutou2）・犬のおもちゃ（オウスケ）・
      マッチと鉄（ゆゆか・xuejiandaihuku1334）・キッチンと恐竜（OSZJP・ハッピー）・ペットを呼ぶ笛（uroim「一人ひとりのペット」）
-  → 笛を吹くと、自分のペットがかけてくる（無料のヒヨコ・子ガメをもらった6人。島で名前を検索 →「着せかえ・ペット」で無料）
+  → 笛を吹くと、自分のペットがかけてくる（ヒヨコ・子ガメを連れている6人。島で名前を検索 →「着せかえ・ペット」。「無料」という言葉は出さない）
   → 寒天パーティーさんが浜で思いきり吹くと、海から巨大クジラ。頭は向こうの島、しっぽは元の島。背中が、島と島をつなぐ道になる
   → 豆知識「クジラの潮吹きの正体」
      出どころ：潮吹きは、頭の上の鼻の穴（噴気孔）から吐き出した息。体の中で温まった湿った息が外で冷えて白い霧になり、
@@ -40,7 +40,7 @@ def name_of(i):
 KAN, KOTA, MARU, FUYU, AOS, HIME, RYUJI, NAF = 'es7tpk', 'kota_chumuri', 'marumegane4', 'fuyutako', 'aosuke_0308', 'himena9340', 'ryuji_111', 'nahutiiii8'
 HARU, OUS, YUYU, OSZ, HAPPY = '_harutography_', 'ousuke_1126', 'yuyuka14', 'elephant.15392941', 'kokonattsu61'
 BUDOU, UROIM, XUE = 'budoutou2', 'uroim_yudaodesu', 'xuejiandaihuku1334'   # 名簿に無い（予想だけ名前つき）
-PETS = ['himena9340', 'kame___1020', 'marumegane4', 'nagatani2012', 'srso.ren', 'taka.t6218']  # 無料のペットをもらった人（input/free.json）
+PETS = ['himena9340', 'kame___1020', 'marumegane4', 'nagatani2012', 'srso.ren', 'taka.t6218']  # ペットを連れている人（input/free.json）
 
 # ---- 場所 ----
 RU = [1856.4, -1245.6]                       # 向こうの島の遺跡（きのう犬が小箱を掘った）
@@ -235,7 +235,7 @@ overlay = {
         *cap_items,
         {'text': '笛を吹くと…', 'from': TP + 0.05, 'to': TP + 1.6, 'y': 290, 'size': 64},
         {'text': '自分のペットがかけてきた！', 'from': TP + 1.6, 'to': TW, 'y': 290, 'size': 62, 'color': [255, 214, 74]},
-        {'text': 'ヒヨコと子ガメは、無料でもらえる', 'from': TP + 1.8, 'to': TW, 'y': LOW, 'size': 52, 'color': [255, 214, 74]},
+        {'text': 'ペットを連れて、島を歩ける', 'from': TP + 1.8, 'to': TW, 'y': LOW, 'size': 52, 'color': [255, 214, 74]},
         {'text': '島で名前を検索 →「着せかえ・ペット」', 'from': TP + 1.8, 'to': TW, 'y': LOW + 85, 'size': 40},
         {'text': '浜で、思いきり吹くと…', 'from': TW + 0.05, 'to': TW + 1.6, 'y': 290, 'size': 64},
         {'text': '巨大クジラ！？', 'from': TW + 1.6, 'to': TW + 2.6, 'y': 290, 'size': 84, 'color': [255, 214, 74]},
@@ -263,7 +263,7 @@ narr = [
     {'at': T1 + 0.1, 'until': T2, 'text': 'フォローといいねで、あなたも。'},
 ] + [{'at': R0 + k * STEP + 0.2, 'until': R0 + (k + 1) * STEP, 'text': b[5]} for k, b in enumerate(BEATS)] + [
     {'at': TP + 0.1, 'until': TP + 1.6, 'text': '笛を吹くと…'},
-    {'at': TP + 1.7, 'until': TW, 'text': 'ペットがかけてきた！ヒヨコと子ガメは無料。'},
+    {'at': TP + 1.7, 'until': TW, 'text': 'ペットがかけてきた！'},
     {'at': TW + 0.1, 'until': TW + 1.6, 'text': '思いきり吹くと…'},
     {'at': TW + 1.7, 'until': TW + 2.7, 'text': 'クジラ！？'},
     {'at': TW + 2.8, 'until': TWU, 'text': '背中が、道に！'},
