@@ -4,6 +4,8 @@
 // 漂流者（drift.js）も同じスプライトで、沖の海に腰から下を沈めて描く（名前ラベルの出し方と上限は島民と共通）。
 
 import { BUILDING_TYPES } from './buildings.js';
+import { whaleTopAt, WHALE_DAY } from './whale.js';
+import { createAdventures } from './adventure.js';
 import { addFarIsland, FAR_LANDING, FAR_CENTER } from './farisland.js';
 import * as THREE from '../lib/three.module.js';
 import { islanderAtlas, islanderLook, bubbleCanvas, FRAME_W, FRAME_H, FRAME_COUNT, FRAMES, BUBBLE_W, BUBBLE_H } from './pixelart.js';
@@ -373,7 +375,10 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
 
   // ---- 行方不明（data.js の missing）：森の奥に浮かぶ「？」と、そこへ続く足跡 ----
   let far = null; // 海の向こうの島（ensureFar で作る）
-  const groundAt = (x, z) => (x > 1000 && far ? Math.max(0.45, far.heightAt(x, z)) : Math.max(0.45, (heightAt && heightAt(x, z)) || 0)); // 向こうの島では、その地面
+  const groundAt0 = (x, z) => (x > 1000 && far ? Math.max(0.45, far.heightAt(x, z)) : Math.max(0.45, (heightAt && heightAt(x, z)) || 0)); // 向こうの島では、その地面
+  // 20日目〜：クジラの背中の上なら、背中の高さ
+  const groundAt = (x, z) => { const g = groundAt0(x, z); if (!far || day < WHALE_DAY) return g; const w = whaleTopAt(x, z); return w != null && w > g ? w : g; };
+  const advs = createAdventures({ islanders, day });
   const qTex = pixelTexture(questionCanvas());
   const stepGeo = new THREE.CircleGeometry(0.42, 8);
   stepGeo.rotateX(-Math.PI / 2);
@@ -468,6 +473,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     if (far || !farEnabled) return far;
     far = addFarIsland(scene);
     if (onFar) try { onFar(far); } catch (e) { console.warn(e); }
+    try { advs.setFar(far); } catch (e) { console.warn(e); }
     // 探検隊の野営地（小舟・テント・焚き火・だれかの足あと）。上陸した浜に
     const L = FAR_LANDING, c = new THREE.Group();
     c.name = 'farCamp';
@@ -831,8 +837,9 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       a.sprite.visible = a.shadow.visible = true;
       const onStage = !stagePose && stageB && showCache ? showCache.members.indexOf(a.index) : -1;
       const td = !stagePose && onStage < 0 && a.person.today;
-      const duty = !stagePose && !td && dutyNow(a.index, tMs);
-      let s = (stagePose && stagePose(a.index, tMs)) || (onStage >= 0 ? showPose(a, onStage, tMs) : td ? todayPose(a, td, tMs) : duty ? dutyPose(duty) : sim.stateAt(a.index, tMs));
+      const adv = !stagePose && !td && onStage < 0 && advs.at(a.index, tMs);
+      const duty = !stagePose && !td && !adv && dutyNow(a.index, tMs);
+      let s = (stagePose && stagePose(a.index, tMs)) || (onStage >= 0 ? showPose(a, onStage, tMs) : td ? todayPose(a, td, tMs) : adv ? todayPose(a, adv, tMs) : duty ? dutyPose(duty) : sim.stateAt(a.index, tMs));
       if (bz && s && !beastObj.b.friendly) {
         // 獣に近づかれた人は、獣から離れる向きへ逃げる。離れたら、ふだんの暮らしに戻る（近いほど強く押しやられる）
         const ex = s.x - bz.x, ez = s.z - bz.z, d = Math.hypot(ex, ez);
@@ -1217,6 +1224,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
     beastPosition: () => beastObj?.now,
     showNow: () => showCache,
     dutyOf: (i, tMs) => dutyNow(i, tMs),
+    adventureOf: (i, tMs) => advs.at(i, tMs),
     atlasOf: (i) => actors[i]?.atlas,
     drifterPositionOf: (j) => castaways[j]?.pos,
     drifterAtlasOf: (j) => castaways[j]?.atlas,

@@ -1,6 +1,7 @@
 // 起動処理：データ読み込み → 島の生成 → 描画ループ。
 
 import { createSound } from './sound.js';
+import { whaleBuilding, WHALE_DAY } from './whale.js';
 import { reveal } from './secrets.js';
 import { openCave } from './cave.js';
 import { loadData } from './data.js';
@@ -274,8 +275,9 @@ async function buildIsland({ state, islanders, drifters = [] }) {
       const y = src.afloat ? 0 : Math.max(1, far.heightAt(src.x, src.z));
       world.addBuildingMesh({ id: src.id, type: src.type, typeLabel: def.label, name: src.name || def.label, builtDay: src.builtDay, note: src.note || '', x: src.x, y, z: src.z, rot: src.rot, boxes: def.boxes, spots: [], far: true });
     }
+    if (state.day >= WHALE_DAY) world.addBuildingMesh(whaleBuilding()); // 20日目〜：島と島をつなぐクジラ
   }
-  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: torches, torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day, night: () => world.night(), onFar: (far) => placeFarBuildings(far) });
+  const actors = createActors({ scene: world.scene, islanders, sim, labelLayer, drifters, drifts, heightAt: (x, z) => terrain.heightAt(x, z), torchPosts: [], torchEvery: 5, mysteries: built.list.filter((b) => b.type === 'bigcrate'), beast: state.beast && { ...state.beast, route: beastRoute }, sheep: state.sheep, caves: state.day >= 11 ? built.list.filter((b) => b.type === 'cave') : [], caveOpened: state.day >= 12, farIsland: state.day >= 13, stages: built.list.filter((b) => b.type === 'stage'), day: state.day, night: () => world.night(), onFar: (far) => placeFarBuildings(far) });
   sim.setShow(() => actors.showNow());
   actors.setLabels(labelsPref);
   labelsActors = actors;
@@ -504,12 +506,12 @@ async function buildIsland({ state, islanders, drifters = [] }) {
       lastNow = nowPerf;
       const lost = islanders[selected]?.missing;
       const td = islanders[selected]?.today;
-      const duty = actors.dutyOf(selected, t);
+      const adv = actors.adventureOf(selected, t);
       const sh = actors.showNow();
       const onStage = !lost && sh && sh.members.includes(selected) && sh.start <= t && t < sh.end ? sh : null;
       const stName = built.list.find((b) => b.type === 'stage')?.name || 'ステージ';
       const hmS = (ms) => { const d = new Date(ms + 9 * 3600000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
-      ui.setNow(onStage ? { label: 'ステージ', text: onStage.lead === selected ? `${stName}で${onStage.label}を披露している` : `${stName}で、${islanders[onStage.lead].displayName}さんと一緒に${onStage.label}に出ている`, next: `${hmS(onStage.end)}まで（15分ごとに交代）` } : lost ? { label: '行方不明', text: lost.text, next: '', missing: true } : td ? { label: 'きょうの行動', text: td.text, next: '次の動画まで続けています' } : duty ? { label: '火の番', text: `森の道の${duty.from}〜${duty.to}本目で、松明を持って見張っている`, next: '1時間ごとに交代' } : sim.status(selected, t));
+      ui.setNow(onStage ? { label: 'ステージ', text: onStage.lead === selected ? `${stName}で${onStage.label}を披露している` : `${stName}で、${islanders[onStage.lead].displayName}さんと一緒に${onStage.label}に出ている`, next: `${hmS(onStage.end)}まで（15分ごとに交代）` } : lost ? { label: '行方不明', text: lost.text, next: '', missing: true } : td ? { label: 'きょうの行動', text: td.text, next: '次の動画まで続けています' } : adv ? { label: 'いま', text: adv.text, next: '気が向いたら、またどこかへ' } : sim.status(selected, t));
     }
 
     world.render();

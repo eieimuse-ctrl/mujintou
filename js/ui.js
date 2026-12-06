@@ -380,7 +380,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
                 state.forestRoad.open
                   ? el('b', { text: `${state.forestRoad.label}まで開通` })
                   : el('b', { text: `${Math.min(state.forestRoad.count, state.forestRoad.need)}／${state.forestRoad.need}人` }),
-                el('span', { text: state.forestRoad.open ? '（松明を持って、みんなで森へ入った。火の番は交代で道を守っている）' : state.forestRoad.count >= state.forestRoad.need ? `（${state.forestRoad.label}まで道がつながった）` : `（${state.forestRoad.label}まで、木が${state.forestRoad.need}本。島民1人が1本ずつ切りひらく。あと${state.forestRoad.need - state.forestRoad.count}人）` }),
+                el('span', { text: state.forestRoad.open ? '（松明を持って、みんなで森へ入った）' : state.forestRoad.count >= state.forestRoad.need ? `（${state.forestRoad.label}まで道がつながった）` : `（${state.forestRoad.label}まで、木が${state.forestRoad.need}本。島民1人が1本ずつ切りひらく。あと${state.forestRoad.need - state.forestRoad.count}人）` }),
               ]),
             ])
           : null,
@@ -566,7 +566,6 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
       el('dl', { class: 'facts' }, [
         el('div', {}, [el('dt', { text: '在住' }), el('dd', {}, [el('b', { text: String(p.days) }), el('span', { text: '日' })])]),
         el('div', {}, [el('dt', { text: '仕事' }), el('dd', { text: p.job })]),
-        p.torchNo ? el('div', {}, [el('dt', { text: '火の番' }), el('dd', {}, [el('span', { text: '森の道の' }), el('b', { text: String(p.torchNo) }), el('span', { text: '本目' })])]) : null,
         p.items ? el('div', { class: 'facts-items' }, [el('dt', { text: '持ち物' }), el('dd', { text: itemsText(p) })]) : null,
       ]),
       p.since ? el('p', { class: 'since', text: `在住の起点：${p.since.replaceAll('-', '/')}` }) : null,
