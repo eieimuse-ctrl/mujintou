@@ -44,6 +44,22 @@
     const air = Math.min(1, Math.max(0, (ya + (yb - ya) * u - yAt(A[1], A[2])) / 3)); // 地面にいる間は揺れない
     return { x: A[1] + (B[1] - A[1]) * u + Math.sin(t * 0.9) * 0.25 * air, y: ya + (yb - ya) * u + Math.sin(t * 1.3) * 0.3 * air, z: A[2] + (B[2] - A[2]) * u + Math.cos(t * 0.8) * 0.25 * air };
   };
+  // 20日目：巨大クジラ（from＝頭・to＝しっぽ。W＝半分の幅・H＝海から背中まで）。t0〜t1 で海から浮かぶ
+  const whaleGeo = (pr) => { const [ax, az] = pr.from, [bx, bz] = pr.to; const L = Math.hypot(bx - ax, bz - az); return { ax, az, ux: (bx - ax) / L, uz: (bz - az) / L, L }; };
+  const whaleProf = (s) => {
+    if (s < 0.12) { const k = Math.sqrt(Math.max(0, s) / 0.12); return { w: 0.6 + 0.4 * k, h: 0.62 + 0.38 * k }; }
+    if (s < 0.7) return { w: 1, h: 1 };
+    const k = (s - 0.7) / 0.3; return { w: Math.max(0.14, 1 - 0.86 * k), h: Math.max(0.2, 1 - 0.8 * k) };
+  };
+  const whaleRise = (pr, t) => { const u = Math.max(0, Math.min(1, (t - (pr.t0 ?? 0)) / Math.max(0.01, (pr.t1 ?? 0) - (pr.t0 ?? 0)))); return -(pr.H + 24) * Math.pow(1 - u, 3); };
+  const whaleTop = (pr, x, z, t) => {
+    const G = whaleGeo(pr), dx = x - G.ax, dz = z - G.az;
+    const s = (dx * G.ux + dz * G.uz) / G.L, lat = -dx * G.uz + dz * G.ux;
+    if (s < 0 || s > 1) return null;
+    const P = whaleProf(s);
+    if (Math.abs(lat) > pr.W * P.w * 0.8) return null;
+    return 0.45 + pr.H * P.h + whaleRise(pr, t);
+  };
   const hash01 = (s, k) => { let h = 2166136261 ^ k; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 100000) / 100000; };
 
   let S = null; // 解釈ずみの台本
@@ -496,6 +512,35 @@
         g.add(inner);
         parts.push(inner);
         const F = resolve(pr.from || pr.at, pr.t0 || 0); pr._f = [F.x, F.z]; pr._a = [P0.x, P0.z];
+      } else if (pr.type === 'whale') {
+        const G = whaleGeo(pr), body = new GroupC(), spout = new GroupC();
+        const N = Math.ceil(G.L / 18), seg = G.L / N, W = pr.W, H = pr.H, rr = (k) => hash01('whale', k);
+        for (let i = 0; i < N; i++) {
+          const sx = (i + 0.5) / N, P = whaleProf(sx), x = sx * G.L, top = H * P.h, w = 2 * W * P.w;
+          body.add(boxMesh(x, (top - 26) / 2, 0, seg + 0.6, top + 26, w, '#3c5a82'));
+          body.add(boxMesh(x, top + 0.05, 0, seg + 0.6, 0.3, Math.min(8, w * 0.3), '#7f9cbf'));       // 背中の道
+          body.add(boxMesh(x, top * 0.35, 0, seg + 0.6, top * 0.4, w + 1.2, '#dfe6ee'));               // おなかの白
+          if (rr(i) < 0.35) body.add(boxMesh(x + (rr(i + 99) - 0.5) * seg, top + 0.5, (rr(i + 7) - 0.5) * w * 0.7, 2.2, 1.2, 2.2, '#d8d2c4')); // フジツボ
+        }
+        const HL = Math.min(G.L * 0.06, 110);                                                             // 頭の長さ
+        body.add(boxMesh(-HL * 0.12, H * 0.42, 0, HL * 0.3, H * 0.84, 2 * W * 0.7, '#3c5a82'));          // 鼻先
+        body.add(boxMesh(-HL * 0.25, H * 0.3, 0, HL * 0.12, H * 0.6, 2 * W * 0.5, '#3c5a82'));
+        for (const sd of [-1, 1]) {
+          const side = (x) => sd * (W * whaleProf(x / G.L).w + 1.0), ez = side(HL * 0.6);
+          body.add(boxMesh(HL * 0.55, H * 0.6, ez, H * 0.5, H * 0.5, 2.4, '#ffffff'));                   // 目
+          body.add(boxMesh(HL * 0.6, H * 0.6, ez + sd * 0.5, H * 0.28, H * 0.32, 2.4, '#1c1a2e'));
+          body.add(boxMesh(HL * 0.62, H * 0.7, ez + sd * 0.9, H * 0.09, H * 0.09, 2.4, '#ffffff'));
+          body.add(boxMesh(HL * 0.25, H * 0.3, side(HL * 0.25) + sd * 0.3, HL * 0.9, H * 0.07, 2.4, '#1c2a3e'));     // 口
+          body.add(boxMesh(HL * 0.8, H * 0.28, side(HL * 0.8) + sd * 0.3, H * 0.1, H * 0.12, 2.4, '#1c2a3e'));
+          body.add(boxMesh(HL * 0.35, H * 0.44, side(HL * 0.35) + sd * 0.6, H * 0.4, H * 0.12, 2.4, '#e88aa0'));       // ほっぺ
+          body.add(boxMesh(HL * 1.6, H * 0.3, sd * (W + H * 0.9), H * 1.6, H * 0.14, H * 1.8, '#3c5a82'));  // むなびれ
+        }
+        body.add(boxMesh(G.L + H * 0.8, H * 0.18, 0, H * 1.6, H * 0.14, W * 3.4, '#3c5a82'));             // 尾びれ
+        body.add(boxMesh(G.L + H * 1.5, H * 0.18, 0, H * 0.4, H * 0.15, W * 0.6, '#2a4060'));
+        for (let k = 0; k < 7; k++) spout.add(boxMesh(HL * 0.9 + (k % 2) * 1.5, H + 3 + k * H * 0.32, (k % 3 - 1) * 2, H * (0.3 - k * 0.02), H * 0.34, H * (0.3 - k * 0.02), k % 2 ? '#e8f6ff' : '#ffffff'));
+        for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) spout.add(boxMesh(HL * 0.9, H + 3 + H * 2.2 - k * H * 0.25, sd * (H * 0.25 + k * H * 0.22), H * 0.2, H * 0.2, H * 0.2, '#ffffff'));
+        g.add(body); g.add(spout);
+        parts.push(body, spout);
       } else if (pr.type === 'boat') {
         // 舟（buildings.js の形）。path: [[t, x, z], …] を水の上で進む。乗る人は acts の boat: true と seat: [横, 前]
         const def = (window.__BUILD_DEFS || {})[pr.kind || 'boat'];
@@ -690,6 +735,13 @@
         Q.g.position.set(x, yAt(x, z) - 0.1 - (pr.sink ?? 1.6) * wet + Math.sin(t * 2.2) * 0.35 * wet, z);
         Q.parts[0].rotation.z = Math.sin(t * 1.7) * 0.08 * wet;
         Q.parts[0].rotation.x = Math.sin(t * 1.3 + 1) * 0.06 * wet;
+      } else if (pr.type === 'whale') {
+        const G = whaleGeo(pr);
+        Q.g.position.set(G.ax, 0.45 + whaleRise(pr, t) + Math.sin(t * 0.8) * 0.3, G.az);
+        Q.g.rotation.y = Math.atan2(-G.uz, G.ux);
+        const sp = pr.spout || [];
+        const on = sp.length && t >= sp[0] && t <= sp[1], u = on ? Math.min(1, (t - sp[0]) / 0.5) * Math.min(1, (sp[1] - t) / 0.6) : 0;
+        Q.parts[1].visible = u > 0.01; Q.parts[1].scale.set(1, Math.max(0.01, u), 1);
       } else if (pr.type === 'boat') {
         const b = boatPose(pr, t);
         Q.g.position.set(b.x, b.y, b.z);
@@ -797,6 +849,7 @@
     const beastPr = (story.props3d || []).find((p) => p.type === 'beast' && p.model !== 'sheep');
     const boatPr = (story.props3d || []).find((p) => p.type === 'boat');
     const balloonPr = (story.props3d || []).find((p) => p.type === 'balloon');
+    const whalePr = (story.props3d || []).find((p) => p.type === 'whale');
     const beastAt = (t) => {
       const P = beastPr.path; let k = 0; while (k < P.length - 2 && t > P[k + 1][0]) k++;
       const [ta, xa, za] = P[k], [tb, xb, zb] = P[Math.min(k + 1, P.length - 1)];
@@ -820,7 +873,9 @@
         const t = window.__filmT || 0, b = beastAt(t), step = Math.floor(t * 8) % 2 && (b.dx || b.dz) ? 0.12 : 0;
         return { x: b.x, y: yAt(b.x, b.z) + 3.75 + step, z: b.z, dx: b.dx || s.dx, dz: b.dz || s.dz, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: false };
       }
-      return { x: s.x, y: yAt(s.x, s.z) + (s.lift || 0), z: s.z, dx: s.dx, dz: s.dz, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: s.torch };
+      let gy = yAt(s.x, s.z);
+      if (whalePr && (window.__filmT || 0) >= (whalePr.show ?? 0)) { const w = whaleTop(whalePr, s.x, s.z, window.__filmT || 0); if (w != null) gy = Math.max(gy, w); }
+      return { x: s.x, y: gy + (s.lift || 0), z: s.z, dx: s.dx, dz: s.dz, anim: s.anim, frame: s.frame, bubble: null, line: '', torch: s.torch };
     };
     return { cast, missing: castAll.filter((id) => !idx.has(id)), n: cast.length, groups: [...G.keys()] };
   }
