@@ -230,11 +230,29 @@ Claude の使用量を節約するため、動画の作成と確認は Muse の�
   - 漂流中の人の詳細には「流れ着いたら部屋が用意される」と出る
 - **出すのは state の `day` が 21 以上になってから**（20日目の問い「クジラの口の中は、なんだろう？」のネタバレをしない）。20日目のあいだ、クジラの詳細には「口は、まだ閉じている」とだけ出て、入口もお昼寝もない
 - 21日目より前に確かめるとき：URL に `?beds` をつける（例 `https://eieimuse-ctrl.github.io/mujintou/?beds`）。見えるのはその画面だけ。夜のようすは `?beds&t=2026-12-08T02:00:00+09:00` のように時刻を指定する
-- 部屋に有料のものは足さない（家具・名前の札・部屋の広さなどを売らない）。持っている品物（ペット・小道具）は、島と同じく見た目として部屋にも出る。閲覧回数のカウンターも、今は入れない
+- 部屋の広さ・場所・番号・眠る時間は売らない。売るのは「部屋の飾り」（下）だけ。持っている品物（ペット・小道具）は、島と同じく見た目として部屋にも出る。閲覧回数のカウンターも、今は入れない
 - 21日目の動画：口の中のコメントの予想を全部見せたあと、奥に島民みんなの部屋が並ぶ所を見せる。最後に「自分の部屋は、島で名前を検索」
 
+## 部屋の飾り（21日目から。js/shop.js の ceil・shelf・window、js/roomview.js、js/roomdecor.js）
+- 部屋のなかの「天井」「棚」「窓」に、1つずつ飾れる（見た目だけ）。部屋のなかにだけ出て、クジラの断面図では、どの部屋も同じに見える
+  - 天井（300円）：ちょうちん（無料）・クラゲのランプ・星のランプ・色つき電球。夜は光る
+  - 棚（200円）：巻き貝（無料）・ボトルシップ・金魚鉢・スノードーム
+  - 窓（200円）：鉢植え（無料）・カーテン・風鈴・窓の外の魚
+- 買い方：部屋のなかの「部屋を飾る」→ 選ぶと、その場で部屋の絵に置いてみられる（夜にもできる）→ 無料のものは「無料でもらう」（すぐ部屋に出る）、ほかは「買う」で Stripe へ
+- **Stripe の購入リンク（オーナーが作る）**：「部屋の飾り（天井）300円」と「部屋の飾り（棚・窓）200円」の2つを作り、`js/shop.js` の `SHOP_LINKS.ceil`（300円）と `SHOP_LINKS.shelf`・`SHOP_LINKS.window`（同じ200円のリンク）に入れる。空のあいだは「もうすぐ買えます」と出て、買えない
+- 反映（Muse）：着せかえと同じ。client_reference_id（例 `CEIL-jelly-pink_aoto-0820`）を `python3 video-tools/ops/shop_ref.py` に入れると、Firebase に書く場所（`items/<島民番号>/ceil` など）と中身が出る
+- 無料の飾りを使えるようにする：下の「無料の品物」のルールに、`ceil`・`shelf`・`window` を足す（足すまでは「いまは、もらえませんでした」と出る）
+- 動画では「無料」と言わない。「部屋を飾れる」とだけ伝える。くじ（お部屋訪問）に飾りは関係させない
+
+## お部屋訪問（21日目から。video-tools/ops/room_visit.py・room_png.mjs、data/visits.json）
+- 毎回、その回の動画にコメントした島民から1人をくじで選び、次の動画でその人のクジラの部屋を訪ねる
+- くじに入る人：コメントした人のうち、上陸名簿にいる島民。匿名の島民・名簿外・島のアカウントは入らない。直近7回で選ばれた人は、しばらく入らない。部屋の飾り・品物・いいねは関係しない（だれでも同じ確率）
+- 引く：12時にコメントと名簿の input がそろったら `python3 video-tools/ops/room_visit.py --ep N --save`。引き方は決まっている（くじに入る人の ID を文字の順に並べた「<日目>|<ID,…>」の SHA-256 を人数で割ったあまり）ので、だれが引いても同じ人になる。`data/visits.json` に書かれ、PWA の部屋に「📹 N日目の動画で、お部屋訪問されました」と出る（PR でマージ）
+- 絵：`node video-tools/ops/room_png.mjs --ep N --id <ID> --out video-tools/epN/story/room.png`（PWA と同じ部屋の絵。ふつうはお昼寝中で本人がいる。`--hour 22` で夜、`--away` で留守）
+- 動画では、豆知識のあと・最後の問いの前に「お部屋訪問」：「コメントした人の中から、くじで1人の部屋へ」→ 部屋の絵（号室と名前）。名前を出すのは、ほかのコメントと同じ。くじの説明に「無料」は使わない
+
 ## 無料の品物（2026-12-05 から。PWA が開かれているかの目安）
-- 品物：小道具「貝がらのネックレス」（白・桃・水色）・「ハイビスカス」（赤・桃・黄）、ペット「ヒヨコ」（黄・茶）・「子ガメ」（緑・茶）。一覧は `js/shop.js` の `free: true` の品物
+- 品物：小道具「貝がらのネックレス」（白・桃・水色）・「ハイビスカス」（赤・桃・黄）、ペット「ヒヨコ」（黄・茶）・「子ガメ」（緑・茶）、部屋の飾り「ちょうちん」（白・赤）・「巻き貝」（白・桃）・「鉢植え」（茶・青）。一覧は `js/shop.js` の `free: true` の品物
 - だれでも、島民の詳細の「着せかえ・ペット」→ 品物をえらぶ →「無料でもらう」で、すぐ島に出る（押した人の画面はその場で。ほかの人には次に開いたとき）
 - 1つの種類（小道具・ペット）に1つまで。もらいなおすと入れかわる。お金を払った品物がある種類では、払った品物のほうが出る
 - 書く場所：PWA が Firebase の `free/<島民番号>/<種類>` = `{"id": "chick", "v": "yellow", "at": "<ISO日時>"}` を直接書く（運用の手作業はいらない）。`items/`・`supporters/` には書かない。匿名の島民・漂流中の人にはボタンを出さない
@@ -257,6 +275,21 @@ Claude の使用量を節約するため、動画の作成と確認は Muse の�
       "pet": {
         ".write": "newData.exists()",
         ".validate": "newData.hasChildren(['id', 'v', 'at']) && newData.child('at').isString() && newData.child('at').val().length <= 40 && ((newData.child('id').val() === 'chick' && (newData.child('v').val() === 'yellow' || newData.child('v').val() === 'brown')) || (newData.child('id').val() === 'turtle' && (newData.child('v').val() === 'green' || newData.child('v').val() === 'brown')))",
+        "$other": { ".validate": "$other === 'id' || $other === 'v' || $other === 'at'" }
+      },
+      "ceil": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'v', 'at']) && newData.child('at').isString() && newData.child('at').val().length <= 40 && newData.child('id').val() === 'chochin' && (newData.child('v').val() === 'white' || newData.child('v').val() === 'red')",
+        "$other": { ".validate": "$other === 'id' || $other === 'v' || $other === 'at'" }
+      },
+      "shelf": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'v', 'at']) && newData.child('at').isString() && newData.child('at').val().length <= 40 && newData.child('id').val() === 'shell' && (newData.child('v').val() === 'white' || newData.child('v').val() === 'pink')",
+        "$other": { ".validate": "$other === 'id' || $other === 'v' || $other === 'at'" }
+      },
+      "window": {
+        ".write": "newData.exists()",
+        ".validate": "newData.hasChildren(['id', 'v', 'at']) && newData.child('at').isString() && newData.child('at').val().length <= 40 && newData.child('id').val() === 'pot' && (newData.child('v').val() === 'brown' || newData.child('v').val() === 'blue')",
         "$other": { ".validate": "$other === 'id' || $other === 'v' || $other === 'at'" }
       }
     }

@@ -63,7 +63,7 @@ export async function loadData({ demo = false } = {}) {
       return optional ? fetchJson(localUrl).catch(() => null) : fetchJson(localUrl);
     }
   };
-  const [stateRaw, rosterRaw, driftRaw, supRaw, itemsRaw, freeRaw] = await Promise.all([
+  const [stateRaw, rosterRaw, driftRaw, supRaw, itemsRaw, freeRaw, visitsRaw] = await Promise.all([
     loadOne('state', urls.state, false),
     loadOne('islanders', urls.islanders, false),
     loadOne('drifters', urls.drifters, true),
@@ -73,8 +73,12 @@ export async function loadData({ demo = false } = {}) {
     fetchJson(`${RTDB_BASE}/items.json`, { timeoutMs: 4000 }).catch(() => fetchJson('./data/items.json').catch(() => null)),
     // 無料でもらった品物（free/<島民番号>）。届かなくても島は開く
     fetchJson(`${RTDB_BASE}/free.json`, { timeoutMs: 4000 }).catch(() => fetchJson('./data/free.json').catch(() => null)),
+    // お部屋訪問（動画で部屋を訪ねた島民。video-tools/ops/room_visit.py が書く）。読めなくても島は開く
+    fetchJson('./data/visits.json').catch(() => null),
   ]);
-  return markItems(markSupporters(normalizeData(stateRaw, rosterRaw, driftRaw), supRaw), itemsRaw, freeRaw);
+  const data = markItems(markSupporters(normalizeData(stateRaw, rosterRaw, driftRaw), supRaw), itemsRaw, freeRaw);
+  data.visits = Array.isArray(visitsRaw?.visits) ? visitsRaw.visits.filter((v) => v && typeof v.id === 'string' && Number.isFinite(Number(v.day))).map((v) => ({ id: v.id, day: Math.floor(Number(v.day)) })) : [];
+  return data;
 }
 
 // items/ に載っている島民に items: { hand, wear, pet } を付ける（見た目だけ。匿名の島民には付けない）

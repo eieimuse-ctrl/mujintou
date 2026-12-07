@@ -1784,3 +1784,9 @@ body[data-mode='cave'] #hud, body[data-mode='cave'] #panel, body[data-mode='cave
 .room-note { margin: 0 2px 10px; font-size: 12px; }
 .room-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .room-who { display: block; margin: 10px auto 0; }
+/* ---- 部屋の飾り・お部屋訪問 ---- */
+.rd-stage { background: #2c4466; }
+.rd-canvas { display: block; width: 100%; aspect-ratio: 116 / 76; image-rendering: pixelated; }
+.room-decor-open { margin-top: 4px; background: linear-gradient(135deg, #fff4c9, #dff3ff); }
+.room-decor-names { margin: 0 2px 6px; font-size: 12px; color: var(--ink-soft); }
+.room-visit { margin: -2px 0 8px; padding: 6px 10px; font-size: 13px; font-weight: 800; background: #fff1b8; border: 2px solid var(--ink); border-radius: 8px; }

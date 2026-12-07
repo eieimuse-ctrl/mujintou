@@ -1,4 +1,4 @@
-// 島のお店（見た目だけ）：持ち物・小道具・ペット。投票・コメントの採用・ステージの出番には一切関係しない。
+// 島のお店（見た目だけ）：持ち物・小道具・ペットと、クジラの部屋の飾り（天井・棚・窓）。投票・コメントの採用・ステージの出番には一切関係しない。
 // 品物と色・種類の一覧（カタログ）。DOM を使わないので Node からも読める（運用の video-tools/ops/shop_ref.py が使う）。
 //
 // 買い方：試着画面で選ぶ → 品物の種類ごとの Stripe 購入リンクを
@@ -11,6 +11,9 @@
 //   書けるのは無料の品物と色だけ（Firebase のルール：docs/OPERATIONS.md）。もらった数で、島がひらかれているかが分かる。
 
 export const SHOP_ORDER = ['hand', 'wear', 'pet'];
+// クジラの部屋の飾り（21日目〜）。部屋のなか（js/roomview.js）にだけ出る。1つの場所に1つ。断面図では、どの部屋も同じに見える
+export const ROOM_ORDER = ['ceil', 'shelf', 'window'];
+export const ALL_ORDER = [...SHOP_ORDER, ...ROOM_ORDER];
 
 export const SHOP = {
   hand: {
@@ -46,6 +49,40 @@ export const SHOP = {
       parrot: { name: 'オウム', note: '肩にのって、ときどき頭の上をひとまわり飛ぶ', v: { red: ['赤', '#e8475f'], bluegold: ['青と黄', '#3f7fe0'], green: ['緑', '#57b86b'], white: ['白', '#ffffff'] } },
     },
   },
+  // ---- 部屋の飾り ----
+  ceil: {
+    label: '天井',
+    room: true,
+    price: 300,
+    items: {
+      chochin: { name: 'ちょうちん', free: true, note: '紙のちょうちん。夜は、ほんのり明るい', vLabel: '紙の色', v: { white: ['白', '#fff4dc'], red: ['赤', '#e8475f'] } },
+      jelly: { name: 'クラゲのランプ', note: 'ふわふわ上下する。夜になると、ぼんやり光る', vLabel: '光の色', v: { sky: ['水色', '#7fe3ff'], pink: ['桃', '#ff9ad8'], purple: ['紫', '#b59cff'] } },
+      star: { name: '星のランプ', note: '天井に星がひとつ。夜は、きらっと光る', v: { gold: ['金', '#ffd34a'], silver: ['銀', '#dfe6f0'] } },
+      bulbs: { name: '色つき電球', note: '天井にそって、小さな電球がならぶ。夜は、ちかちかまたたく', v: { color: ['いろいろ', 'rainbow'], warm: ['あたたかい色', '#ffcf6a'] } },
+    },
+  },
+  shelf: {
+    label: '棚',
+    room: true,
+    price: 200,
+    items: {
+      shell: { name: '巻き貝', free: true, note: '浜でひろった、きれいな巻き貝', v: { white: ['白', '#f4ecd8'], pink: ['桃', '#ffc2d6'] } },
+      ship: { name: 'ボトルシップ', note: 'ビンの中に、小さな帆船', vLabel: '帆', v: { white: ['白い帆', '#ffffff'], red: ['赤い帆', '#e8475f'] } },
+      goldfish: { name: '金魚鉢', note: '金魚が、くるくる泳ぐ', vLabel: '金魚', v: { red: ['赤い金魚', '#ff6a3d'], black: ['黒い金魚', '#3b3846'] } },
+      globe: { name: 'スノードーム', note: '小さな島に、雪がふる', vLabel: '中身', v: { snow: ['雪', '#ffffff'], star: ['星', '#ffd34a'] } },
+    },
+  },
+  window: {
+    label: '窓',
+    room: true,
+    price: 200,
+    items: {
+      pot: { name: '鉢植え', free: true, note: '小さな鉢から、芽がのびている', vLabel: '鉢', v: { brown: ['茶', '#b07a4a'], blue: ['青', '#5c8fd0'] } },
+      curtain: { name: 'カーテン', note: '丸窓の左右に、カーテン', v: { red: ['赤', '#e8475f'], sky: ['水色', '#5cc8ff'], yellow: ['黄', '#f6d34a'], check: ['チェック', 'check'] } },
+      chime: { name: '風鈴', note: '窓辺で、ちりんとゆれる', vLabel: 'ガラス', v: { sky: ['水色', '#9fe0ff'], red: ['赤', '#ff8a8a'] } },
+      fish: { name: '窓の外の魚', note: '窓の外を、ときどき魚の群れが通る', v: { blue: ['青い魚', '#3f7fe0'], yellow: ['黄色い魚', '#f6d34a'] } },
+    },
+  },
 };
 
 // 品物の種類ごとの Stripe 購入リンク（オーナーが Stripe で作って入れる。空のあいだは「もうすぐ買えます」）
@@ -53,6 +90,10 @@ export const SHOP_LINKS = {
   hand: 'https://buy.stripe.com/bJe3cv3uf16RgL0ebmcQU01', // 持ち物 200円
   wear: 'https://buy.stripe.com/00w4gz4yjeXH1Q6d7icQU02', // 小道具 300円
   pet: 'https://buy.stripe.com/dRmdR97KveXHgL0gjucQU03', // ペット 500円
+  // 部屋の飾り（オーナーが Stripe で作って入れる。空のあいだは「もうすぐ買えます」。棚と窓は同じ200円のリンクでよい）
+  ceil: '', // 部屋の飾り（天井）300円
+  shelf: '', // 部屋の飾り（棚・窓）200円
+  window: '', // 部屋の飾り（棚・窓）200円
 };
 
 export const itemOf = (cat, id) => SHOP[cat]?.items?.[id] || null;
@@ -70,7 +111,7 @@ export const firstVariant = (cat, id) => Object.keys(itemOf(cat, id)?.v || {})[0
 // 購入リンクに付ける client_reference_id（Stripe：英数字・-・_ で200文字まで）
 export const itemRef = (cat, id, v, key) => `${cat.toUpperCase()}-${id}-${v}_${key}`;
 export function parseItemRef(ref) {
-  const m = /^(HAND|WEAR|PET)-([a-z]+)-([a-z]+)_([a-z0-9_-]+)$/.exec(String(ref || ''));
+  const m = /^(HAND|WEAR|PET|CEIL|SHELF|WINDOW)-([a-z]+)-([a-z]+)_([a-z0-9_-]+)$/.exec(String(ref || ''));
   if (!m) return null;
   const cat = m[1].toLowerCase(), id = m[2], v = m[3];
   if (!itemOf(cat, id) || !itemOf(cat, id).v[v]) return null;
@@ -82,7 +123,7 @@ export const buyUrl = (cat, id, v, key) => (SHOP_LINKS[cat] ? `${SHOP_LINKS[cat]
 export function normalizeItems(raw, { freeOnly = false } = {}) {
   if (!raw || typeof raw !== 'object') return null;
   const out = {};
-  for (const cat of SHOP_ORDER) {
+  for (const cat of ALL_ORDER) {
     const x = raw[cat];
     if (!x || typeof x !== 'object') continue;
     const id = String(x.id || '');
@@ -97,6 +138,6 @@ export function normalizeItems(raw, { freeOnly = false } = {}) {
 // 島に出る品物：種類ごとに、買った品物があればそれ、なければ無料でもらった品物
 export function mergeItems(paid, free) {
   const out = {};
-  for (const cat of SHOP_ORDER) { const x = paid?.[cat] || free?.[cat]; if (x) out[cat] = x; }
+  for (const cat of ALL_ORDER) { const x = paid?.[cat] || free?.[cat]; if (x) out[cat] = x; }
   return Object.keys(out).length ? out : null;
 }

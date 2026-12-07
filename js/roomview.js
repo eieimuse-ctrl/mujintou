@@ -32,7 +32,178 @@ const lighter = (hex, t) => mix(hex, '#ffffff', t);
 const HX0 = 15, HX1 = 47, HY = 44;
 const sag = (x, d) => HY + Math.round(d * Math.sin(((x - HX0) / (HX1 - HX0)) * Math.PI));
 
-export function drawRoom(cv, { person, home, night, hour, friends = [], tick = 0 }) {
+// 部屋の飾り（天井・棚・窓。js/shop.js の ceil・shelf・window）。動くもの・光るものがあると、絵を毎回描きなおす
+const ANIM = { ceil: ['jelly', 'bulbs'], shelf: ['goldfish', 'globe'], window: ['chime', 'fish'] };
+export const decorAnimated = (items) => !!items && Object.entries(ANIM).some(([c, ids]) => items[c] && ids.includes(items[c].id));
+const RAINBOW = ['#ff5a5a', '#ffd34a', '#57d36b', '#4fb2ff', '#c08aff'];
+// 飾り1つを描く。g：2D コンテキスト、x0・y0：置き場所のもと（場所ごと）、night：夜（光るもの）
+function drawDecor(g, cat, it, { x0, y0, tick = 0, night = false, glass = null, avoid = null }) {
+  const P = (x, y, col) => { g.fillStyle = col; g.fillRect(x0 + x, y0 + y, 1, 1); };
+  const R = (x, y, w, h, col) => { g.fillStyle = col; g.fillRect(x0 + x, y0 + y, w, h); };
+  const glow = (cx, cy, r, col) => {
+    const gl = g.createRadialGradient(x0 + cx, y0 + cy, 0.5, x0 + cx, y0 + cy, r);
+    gl.addColorStop(0, col); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gl; g.fillRect(x0 + cx - r, y0 + cy - r, r * 2, r * 2);
+  };
+  const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  const v = it.v;
+  if (cat === 'ceil') {
+    // x0・y0：天井のつり下げ点（ひもの上のはし）
+    if (it.id === 'chochin') {
+      const col = v === 'red' ? '#e8475f' : '#fff4dc', dark = v === 'red' ? '#a82a3c' : '#d9c79a';
+      if (night) glow(0, 9, 14, rgba(v === 'red' ? '#ff8a6a' : '#ffe6a0', 0.55));
+      R(0, 0, 1, 4, C.rope);
+      R(-1, 4, 3, 1, C.ink); R(-1, 14, 3, 1, C.ink);
+      const rows = [3, 5, 7, 7, 7, 7, 5, 3, 3];
+      rows.forEach((w, k) => R(-Math.floor(w / 2), 5 + k, w, 1, k % 2 ? dark : col));
+      if (night) R(-1, 8, 3, 3, '#fff2c0');
+    } else if (it.id === 'jelly') {
+      const col = (SHOP_COL.jelly[v] || '#7fe3ff'), bob = [0, 1, 2, 1][tick % 4];
+      if (night) glow(0, 9 + bob, 16, rgba(col, 0.6));
+      R(0, 0, 1, 5 + bob, 'rgba(255,255,255,0.6)');
+      const dome = [5, 7, 9, 9, 9];
+      dome.forEach((w, k) => R(-Math.floor(w / 2), 5 + bob + k, w, 1, k === 0 ? '#ffffff' : col));
+      P(-2, 7 + bob, '#ffffff'); P(-3, 8 + bob, '#ffffff');
+      for (let k = 0; k < 4; k++) { const tx = -3 + k * 2; for (let t = 0; t < 4; t++) P(tx + ((t + tick + k) % 2), 10 + bob + t, rgba(col, 0.85)); }
+    } else if (it.id === 'star') {
+      const col = v === 'silver' ? '#dfe6f0' : '#ffd34a', dark = v === 'silver' ? '#9aa4b8' : '#c9961e';
+      if (night) glow(0, 9, 13, rgba(col, 0.55));
+      R(0, 0, 1, 5, C.rope);
+      const rows = [[0, 1], [0, 1], [-3, 7], [-2, 5], [-1, 3], [-2, 5], [-3, 2], [2, 2]];
+      rows.forEach(([x, w], k) => R(x, 5 + k, w, 1, k === 0 ? dark : col));
+      if (night && tick % 2) { P(-4, 4, '#ffffff'); P(4, 12, '#ffffff'); }
+    }
+    return;
+  }
+  if (cat === 'bulbs') {
+    // 色つき電球：天井の内側の肋骨にそって（x0・y0 は使わない。g の座標そのまま）。壁の写真にはかからない
+    let k = 0;
+    for (let x = 12; x <= 104; x += 7, k++) {
+      const u = (x - 58) / 66, y = Math.round(74 - 62 * Math.sqrt(1 - u * u)) + 1;
+      if ((avoid || []).some(([ax, ay, aw, ah]) => x + 2 > ax - 1 && x < ax + aw + 1 && y + 2 > ay - 1 && y - 1 < ay + ah)) continue;
+      const col = v === 'warm' ? '#ffcf6a' : RAINBOW[k % RAINBOW.length];
+      const on = !night || (k + tick) % 3 !== 0;
+      if (night && on) { const gl = g.createRadialGradient(x + 1, y + 1, 0.5, x + 1, y + 1, 5); gl.addColorStop(0, rgba(col, 0.6)); gl.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gl; g.fillRect(x - 4, y - 4, 10, 10); }
+      g.fillStyle = C.ink; g.fillRect(x, y - 1, 2, 1);
+      g.fillStyle = on ? col : rgba(col, 0.45); g.fillRect(x, y, 2, 2);
+    }
+    return;
+  }
+  if (cat === 'shelf') {
+    // x0：置く場所の左はし、y0：棚の上（ものの底）
+    if (it.id === 'shell') {
+      // 巻き貝（ふちどりつき）
+      const col = v === 'pink' ? '#ffc2d6' : '#f4ecd8', mark = v === 'pink' ? '#d68aa4' : '#c9b98f', line = '#7a5a3a';
+      const rows = ['....X....', '...XXX...', '..XXXXX..', '.XXXXXXX.', 'XXXXXXXXX', '.XXXXXXXX', '..XXXXXX.'];
+      const on = (x, y) => y >= 0 && y < rows.length && rows[y][x] === 'X';
+      for (let y = -1; y <= rows.length; y++) for (let x = -1; x <= 9; x++) {
+        if (on(x, y)) continue;
+        if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) P(1 + x, -8 + y, line);
+      }
+      rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'X') P(1 + x, -8 + y, col); }));
+      P(5, -6, mark); P(4, -5, mark); P(6, -4, mark); P(3, -3, mark); P(7, -3, mark); P(5, -2, mark);
+    } else if (it.id === 'ship') {
+      R(0, -7, 12, 7, 'rgba(160,220,210,0.55)'); R(0, -7, 12, 1, '#9fd8cc'); R(0, -1, 12, 1, '#9fd8cc'); R(-1, -6, 1, 5, '#9fd8cc');
+      R(12, -5, 2, 3, '#8a5a34');
+      R(3, -2, 6, 1, '#8a4b25'); R(4, -1, 4, 1, '#8a4b25');
+      R(5, -6, 1, 4, '#5e3d24');
+      const sail = v === 'red' ? '#e8475f' : '#ffffff';
+      R(3, -5, 2, 3, sail); R(6, -5, 2, 2, sail);
+    } else if (it.id === 'goldfish') {
+      const fish = v === 'black' ? '#3b3846' : '#ff6a3d';
+      R(1, -8, 9, 1, '#cfeefa'); R(0, -7, 11, 6, 'rgba(140,210,240,0.55)'); R(1, -1, 9, 1, 'rgba(140,210,240,0.8)');
+      R(0, -7, 1, 6, '#cfeefa'); R(10, -7, 1, 6, '#cfeefa');
+      P(2, -2, '#57b86b'); P(2, -3, '#57b86b'); P(8, -2, '#57b86b');
+      const fx = [2, 3, 4, 5, 6, 5, 4, 3][tick % 8], dir = (tick % 8) < 4 ? 1 : -1;
+      R(fx, -5, 3, 2, fish); P(dir > 0 ? fx - 1 : fx + 3, -5, fish); P(dir > 0 ? fx - 1 : fx + 3, -4, fish);
+      P(dir > 0 ? fx + 2 : fx, -5, '#ffffff');
+      if (tick % 3 === 0) P(fx + 1, -7, '#ffffff');
+    } else if (it.id === 'globe') {
+      R(1, -2, 8, 2, '#8a5a34'); R(2, -3, 6, 1, '#6b4a2b');
+      R(2, -9, 6, 6, 'rgba(190,230,255,0.65)'); R(3, -10, 4, 1, 'rgba(190,230,255,0.65)'); R(1, -8, 1, 4, 'rgba(190,230,255,0.65)'); R(8, -8, 1, 4, 'rgba(190,230,255,0.65)');
+      R(3, -4, 4, 1, '#f0dc9c'); P(5, -5, '#3fae4f'); P(4, -6, '#3fae4f'); P(6, -6, '#3fae4f');
+      const flake = v === 'star' ? '#ffd34a' : '#ffffff';
+      for (let k = 0; k < 4; k++) P(2 + ((k * 2 + tick) % 6), -9 + ((k * 3 + tick) % 5), flake);
+      P(3, -9, '#ffffff');
+    }
+    return;
+  }
+  if (cat === 'window') {
+    // x0・y0：丸窓のまんなか。glass(x, y)：丸窓のガラスの内側か
+    if (it.id === 'pot') {
+      const pot = v === 'blue' ? '#5c8fd0' : '#b07a4a', dark = v === 'blue' ? '#3d6aa8' : '#8a5a34';
+      R(-8, 12, 17, 1, '#8a5a34');
+      R(-3, 8, 7, 1, dark); R(-3, 9, 7, 2, pot); R(-2, 11, 5, 1, pot);
+      P(0, 7, '#3fae4f'); P(0, 6, '#3fae4f'); P(-1, 5, '#57d36b'); P(-2, 4, '#57d36b'); P(1, 5, '#57d36b'); P(2, 4, '#57d36b'); P(0, 4, '#3fae4f');
+    } else if (it.id === 'curtain') {
+      const col = v === 'check' ? '#e8475f' : (SHOP_COL.curtain[v] || '#e8475f');
+      const pat = (x, y) => (v === 'check' ? ((x >> 1) + (y >> 1)) % 2 === 0 ? '#ffffff' : col : (x + y) % 5 === 0 ? 'rgba(255,255,255,0.35)' : col);
+      R(-13, -13, 27, 2, '#8a5a34');
+      for (let y = -11; y <= 9; y++) {
+        const wL = y < 3 ? 4 : 3, wR = wL;
+        for (let x = 0; x < wL; x++) P(-13 + x + (y > 2 ? 1 : 0), y, pat(x, y));
+        for (let x = 0; x < wR; x++) P(10 + x - (y > 2 ? 1 : 0), y, pat(x, y));
+      }
+      R(-12, 3, 4, 1, '#ffd34a'); R(9, 3, 4, 1, '#ffd34a');
+    } else if (it.id === 'chime') {
+      const col = v === 'red' ? '#ff8a8a' : '#9fe0ff';
+      const sw = [0, 1, 0, -1][tick % 4];
+      R(-12, -14, 1, 4, C.rope);
+      R(-14, -10, 5, 1, '#ffffff'); R(-15, -9, 7, 3, col); P(-13, -8, '#ffffff');
+      R(-12, -6, 1, 2, C.rope);
+      R(-13 + sw, -4, 3, 5, '#fff6dc'); P(-12 + sw, -2, col);
+    } else if (it.id === 'fish') {
+      const col = v === 'yellow' ? '#f6d34a' : '#3f7fe0';
+      const ph = tick % 12;
+      if (ph < 9 && glass) {
+        const bx = -12 + ph * 3;
+        for (const [ox, oy] of [[0, 2], [4, 4], [2, 6]]) {
+          const fx = bx + ox, fy = oy - 1;
+          for (const [dx, dy, c] of [[0, 0, col], [1, 0, col], [2, 0, col], [1, -1, col], [-1, -1, col], [-1, 1, col], [2, 0, '#ffffff']]) {
+            const X = fx + dx, Y = fy + dy;
+            if (glass(X, Y) && Y >= 1) P(X, Y, dx === 2 && c === '#ffffff' ? '#ffffff' : c);
+          }
+        }
+      }
+    }
+  }
+}
+// 色の名前（js/shop.js の v と同じ）
+const SHOP_COL = {
+  jelly: { sky: '#7fe3ff', pink: '#ff9ad8', purple: '#b59cff' },
+  curtain: { red: '#e8475f', sky: '#5cc8ff', yellow: '#f6d34a' },
+};
+// お店のアイコン（16×16）
+export function decorIcon(cat, id, v) {
+  const c = makeCanvas(16, 16);
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  const it = { id, v };
+  if (cat === 'ceil' && id === 'bulbs') {
+    const cols = v === 'warm' ? ['#ffcf6a'] : RAINBOW;
+    g.fillStyle = C.ink; g.fillRect(0, 4, 16, 1);
+    for (let k = 0; k < 4; k++) { g.fillStyle = cols[k % cols.length]; g.fillRect(1 + k * 4, 6, 2, 3); }
+  } else if (cat === 'ceil') drawDecor(g, 'ceil', it, { x0: 8, y0: -1, night: false });
+  else if (cat === 'shelf') drawDecor(g, 'shelf', it, { x0: 2, y0: 14 });
+  else if (cat === 'window') {
+    if (id === 'fish') { const glass = () => true; drawDecor(g, 'window', it, { x0: 8, y0: 5, tick: 4, glass }); }
+    else if (id === 'curtain') {
+      const col = v === 'check' ? '#e8475f' : (SHOP_COL.curtain[v] || '#e8475f');
+      g.fillStyle = '#c9a86a'; g.fillRect(3, 2, 10, 12); g.fillStyle = '#8fd0ea'; g.fillRect(4, 3, 8, 10);
+      g.fillStyle = '#8a5a34'; g.fillRect(1, 1, 14, 1);
+      for (let y = 2; y < 14; y++) for (let x = 0; x < 4; x++) {
+        g.fillStyle = v === 'check' ? (((x >> 1) + (y >> 1)) % 2 === 0 ? '#ffffff' : col) : col;
+        g.fillRect(1 + x, y, 1, 1); g.fillRect(11 + x, y, 1, 1);
+      }
+    }
+    else if (id === 'chime') drawDecor(g, 'window', it, { x0: 20, y0: 14 });
+    else drawDecor(g, 'window', it, { x0: 8, y0: 2 });
+  }
+  return c;
+}
+
+export function drawRoom(cv, { person, items: itemsOverride = undefined, home, night, hour, friends = [], tick = 0 }) {
+  const items = itemsOverride !== undefined ? itemsOverride : person.items || null;
   cv.width = RW; cv.height = RH;
   const g = cv.getContext('2d');
   g.imageSmoothingEnabled = false;
@@ -93,25 +264,33 @@ export function drawRoom(cv, { person, home, night, hour, friends = [], tick = 0
   rect(101, 41, 5, 1, C.ink);
   rect(99, 50, 2, 2, C.knob);
   // 棚と、流れ着いたときのビン（みんな、ビンといっしょに流れ着いた）
-  rect(58, 55, 30, 2, C.rib2);
-  rect(60, 57, 1, 3, C.rib);
-  rect(85, 57, 1, 3, C.rib);
-  rect(62, 48, 4, 7, C.bottle);
-  rect(63, 46, 2, 2, C.bottle);
-  rect(63, 45, 2, 1, '#8a5a34');
-  rect(63, 50, 2, 3, C.paper);
-  px(62, 49, '#ffffff');
+  rect(56, 55, 37, 2, C.rib2);
+  rect(58, 57, 1, 3, C.rib);
+  rect(90, 57, 1, 3, C.rib);
+  rect(58, 48, 4, 7, C.bottle);
+  rect(59, 46, 2, 2, C.bottle);
+  rect(59, 45, 2, 1, '#8a5a34');
+  rect(59, 50, 2, 3, C.paper);
+  px(58, 49, '#ffffff');
   // 持ち物の小道具：部屋にいるときは、棚に置いてある（風船は天井へ）
-  const hand = person.items?.hand;
+  const hand = items?.hand;
   if (home && hand) {
     const ic = itemIcon('hand', hand.id, hand.v);
     if (hand.id === 'balloon') { g.drawImage(ic, 4, 26); rect(10, 41, 1, 3, C.rope); }
-    else g.drawImage(ic, 68, 39);
+    else g.drawImage(ic, 62, 39);
   }
-  // つり下げの灯り
-  rect(66, 1, 1, 7, C.rope);
-  rect(64, 8, 5, 6, C.rib);
-  rect(65, 9, 3, 4, home || isNight(hour) ? C.lamp : '#e9d8a0');
+  // 窓と棚の飾り
+  const nightNow = isNight(hour);
+  const glass = (x, y) => Math.hypot(x, y) <= R - 0.5;
+  if (items?.window) drawDecor(g, 'window', items.window, { x0: wx, y0: wy, tick, night: nightNow, glass });
+  if (items?.shelf) drawDecor(g, 'shelf', items.shelf, { x0: 79, y0: 55, tick, night: nightNow });
+  // 天井：飾りがあればそれ、なければ、つり下げの灯り
+  const ceil = items?.ceil;
+  if (!ceil) {
+    rect(66, 1, 1, 7, C.rope);
+    rect(64, 8, 5, 6, C.rib);
+    rect(65, 9, 3, 4, home || isNight(hour) ? C.lamp : '#e9d8a0');
+  }
   // ハンモック：うしろのロープと布のうら
   for (let k = 0; k <= 6; k++) { px(11 + Math.round(k * 0.6), 35 + k + Math.round(k * 0.4), C.rope); px(51 - Math.round(k * 0.6), 35 + k + Math.round(k * 0.4), C.rope); }
   rect(10, 33, 2, 2, C.rib); rect(51, 33, 2, 2, C.rib);
@@ -133,7 +312,7 @@ export function drawRoom(cv, { person, home, night, hour, friends = [], tick = 0
   }
   for (let x = HX0 + 3; x < HX1; x += 6) px(x, front(x) + 2, lighter(color, 0.45));
   // ペット：本人のそば（床）で眠っている
-  const pet = person.items?.pet;
+  const pet = items?.pet;
   if (home && pet) {
     const a = petAtlas(pet.id, pet.v);
     g.drawImage(a, PET_FR.spA * PET_W, 0, PET_W, PET_H, 30, 51, PET_W, PET_H);
@@ -142,12 +321,20 @@ export function drawRoom(cv, { person, home, night, hour, friends = [], tick = 0
   if (isNight(hour)) {
     g.fillStyle = 'rgba(16,20,56,0.38)';
     g.fillRect(0, 0, RW, RH);
-    const gl = g.createRadialGradient(66, 11, 1, 66, 11, 26);
-    gl.addColorStop(0, 'rgba(255,214,120,0.55)');
-    gl.addColorStop(1, 'rgba(255,214,120,0)');
-    g.fillStyle = gl;
-    g.fillRect(36, 0, 60, 40);
-    rect(65, 9, 3, 4, C.lamp);
+    if (!ceil) {
+      const gl = g.createRadialGradient(66, 11, 1, 66, 11, 26);
+      gl.addColorStop(0, 'rgba(255,214,120,0.55)');
+      gl.addColorStop(1, 'rgba(255,214,120,0)');
+      g.fillStyle = gl;
+      g.fillRect(36, 0, 60, 40);
+      rect(65, 9, 3, 4, C.lamp);
+    }
+  }
+  // 天井の飾り（夜は光る。暗くしたあとに描く）
+  if (ceil) {
+    if (ceil.id === 'bulbs') drawDecor(g, 'bulbs', ceil, { x0: 0, y0: 0, tick, night: isNight(hour), avoid: frames.map((f, k) => [18 + k * 15, 16, 13, 14]) });
+    else drawDecor(g, 'ceil', ceil, { x0: 66, y0: 1, tick, night: isNight(hour) });
+    if (!isNight(hour) && ceil.id !== 'bulbs') { /* 昼は、ふつうに見える */ }
   }
   if (home && tick !== null) drawZ(cv, tick, hour);
   return cv;
