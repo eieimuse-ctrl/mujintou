@@ -835,5 +835,7 @@ export function createSim({ terrain, nav, pathfinder, islanders, buildings, hub 
     return cells;
   }
 
-  return { setShow: (fn) => { showNow = fn || (() => null); }, SLOT_MS, EPOCH, hub, spots, plazaSpot, fireSpot, edgeSpots, edgeAt, plan, stateAt, status, describe, trails, indexOfId, zoneOf, epochOf, transit };
+  // その時刻に島民 i がいる「決まった位置」（その場所での立ち位置）。stateAt とちがって、ほかの島民の計画を作らないので軽い
+  const homeAt = (i, tMs) => { const e = homeEntry(i, epochOf(i, Math.floor(tMs / SLOT_MS))); return { x: e.x, z: e.z }; };
+  return { setShow: (fn) => { showNow = fn || (() => null); }, SLOT_MS, EPOCH, hub, spots, plazaSpot, fireSpot, edgeSpots, edgeAt, plan, stateAt, homeAt, status, describe, trails, indexOfId, zoneOf, epochOf, transit };
 }

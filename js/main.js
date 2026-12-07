@@ -3,6 +3,7 @@
 import { createSound } from './sound.js';
 import { whaleBuilding, WHALE_DAY, underWhale } from './whale.js';
 import { bedsOpen } from './whalebeds.js';
+import { rememberNames } from './loading.js';
 import { reveal } from './secrets.js';
 import { openCave } from './cave.js';
 import { loadData } from './data.js';
@@ -141,6 +142,7 @@ async function boot() {
   let data;
   try {
     data = await loadData({ demo: DEMO });
+    if (!DEMO) rememberNames(data.islanders); // 次にひらくときの読み込み画面に出る島民
   } catch (err) {
     console.error(err);
     ui.showStageError('島のデータを読み込めませんでした。通信状況を確認して、もう一度ひらいてください。');
