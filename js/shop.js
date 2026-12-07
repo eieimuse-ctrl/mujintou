@@ -93,10 +93,10 @@ export const SHOP_LINKS = {
   hand: 'https://buy.stripe.com/bJe3cv3uf16RgL0ebmcQU01', // 持ち物 200円
   wear: 'https://buy.stripe.com/00w4gz4yjeXH1Q6d7icQU02', // 小道具 300円
   pet: 'https://buy.stripe.com/dRmdR97KveXHgL0gjucQU03', // ペット 500円
-  // 部屋の飾り（オーナーが Stripe で作って入れる。空のあいだは「もうすぐ買えます」。棚と窓は同じ200円のリンクでよい）
-  ceil: '', // 部屋の飾り（天井）300円
-  shelf: '', // 部屋の飾り（棚・窓）200円
-  window: '', // 部屋の飾り（棚・窓）200円
+  // 部屋の飾り（棚と窓は同じ200円のリンク）
+  ceil: 'https://buy.stripe.com/dRm9AT7KvdTDdyO7MYcQU04', // 部屋の飾り（天井）300円
+  shelf: 'https://buy.stripe.com/4gM00j7Kv6rbgL05EQcQU05', // 部屋の飾り（棚・窓）200円
+  window: 'https://buy.stripe.com/4gM00j7Kv6rbgL05EQcQU05', // 部屋の飾り（棚・窓）200円
 };
 
 export const itemOf = (cat, id) => SHOP[cat]?.items?.[id] || null;
