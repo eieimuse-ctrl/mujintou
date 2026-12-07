@@ -14,6 +14,8 @@ import { bedsOpen, assignBeds } from './whalebeds.js';
 import { createWhaleView } from './whaleview.js';
 import { drawRoom, drawZ, doorIcon, decorAnimated } from './roomview.js';
 import { openRoomDecor } from './roomdecor.js';
+import { shellState, onShells } from './shells.js';
+import { showDailyShell, openShellCard } from './shellui.js';
 import { ROOM_ORDER } from './shop.js';
 
 // 子要素に null / undefined / false が来たら飛ばす。
@@ -102,8 +104,10 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   let pendingNav = null; // 部屋から島民の詳細を開くとき、もどる先として積む
   let whaleFocus = -1, roomIndex = -1;
   let live = null; // main.js から：{ presence(i, t), status(i, t), hour() }（島のいまの動き）
-  let visitsById = new Map(); // お部屋訪問（data/visits.json）：島民ID → 訪問した日（動画の日目）の一覧
+  let visitsById = new Map();
+  let shellChipWired = false; // お部屋訪問（data/visits.json）：島民ID → 訪問した日（動画の日目）の一覧
   let roomTimer = null;
+  let whaleTimer = null; // 断面図の動く光と、いま部屋にいる人の明かり
   const inView = (v) => v === 'detail' || v === 'whale' || v === 'room';
 
   hydrateIcons();
@@ -125,6 +129,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     for (const [k, v] of Object.entries(views)) v.hidden = k !== name;
     const tabName = inView(name) ? 'islanders' : name;
     if (name !== 'room' && roomTimer) { clearInterval(roomTimer); roomTimer = null; }
+    if (name !== 'whale' && whaleTimer) { clearInterval(whaleTimer); whaleTimer = null; }
     for (const t of tabs) {
       const active = open || desktop.matches ? t.dataset.tab === tabName : t.dataset.tab === 'island';
       t.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -634,10 +639,18 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
       whaleView.info,
       whaleView.scroller,
       el('p', { class: 'whale-ends' }, [el('span', { text: '← 口のほう（1号室）' }), el('span', { text: `しっぽのほう（${n}号室）→` })]),
-      el('p', { class: 'muted whale-hint', text: '昼は3割くらいの島民がお昼寝に、夜は8割くらいが眠りに帰ってきます。自分の部屋は、島民の検索 → 詳細の「クジラの部屋」から。' }),
+      el('p', { class: 'muted whale-hint', text: '明かりのついた部屋は、いま部屋にいる人（昼は3割くらいがお昼寝、夜は8割くらいが眠りに帰ってきます）。色の光は、飾った部屋。自分の部屋は、島民の検索 → 詳細の「クジラの部屋」から。' }),
     ]);
     setView('whale');
     whaleView.render(islanders, bedOrder, focus, (i) => isHome(i));
+    if (whaleTimer) clearInterval(whaleTimer);
+    let wt = 0;
+    whaleTimer = setInterval(() => {
+      if (currentView !== 'whale') return;
+      wt++;
+      if (wt % 40 === 0) whaleView.refresh(islanders, bedOrder, (i) => isHome(i)); // 30秒ごとに、明かりをいまにあわせる
+      whaleView.tick(wt);
+    }, 700);
   }
 
   // 部屋のなか
@@ -967,6 +980,19 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     setShowRequests(state.stageRequests);
     islanders = data.islanders;
     bedOrder = data.bedOrder || assignBeds(islanders);
+    // 貝がら（毎日もらえる）：21日目〜。右上の 🐚 に持っている数。その日はじめてなら「今日の貝がら」
+    const sc = $('shell-chip');
+    if (sc) {
+      const open = bedsOpen(state.day);
+      sc.hidden = !open;
+      sc.textContent = `🐚 ${shellState().count}`;
+      if (open && !shellChipWired) {
+        shellChipWired = true;
+        sc.addEventListener('click', () => openShellCard());
+        onShells((st) => { sc.textContent = `🐚 ${st.count}`; });
+        if (!shellState().today) setTimeout(() => { if (!document.getElementById('shell-daily')) showDailyShell({ onCard: () => openShellCard() }); }, 1800);
+      }
+    }
     visitsById = new Map();
     for (const v of data.visits || []) { const a = visitsById.get(v.id) || []; a.push(v.day); visitsById.set(v.id, a); }
     drifters = data.drifters || [];

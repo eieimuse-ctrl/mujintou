@@ -2,7 +2,8 @@
 // えらぶと、その場で部屋の絵に置いてみられる（試し置き。あなたの画面だけ）。無料の飾りは「無料でもらう」ですぐ部屋に出る。
 // ほかは Stripe の購入リンクへ（client_reference_id = CEIL-jelly-pink_<島民番号> など。反映は運用：docs/OPERATIONS.md）。
 // 飾りは部屋のなかにだけ出る。クジラの断面図では、どの部屋も同じに見える。
-import { SHOP, ROOM_ORDER, itemOf, itemLabel, firstVariant, buyUrl, isFree, hasFree } from './shop.js';
+import { SHOP, ROOM_ORDER, itemOf, itemLabel, firstVariant, buyUrl, isFree, hasFree, shellCost } from './shop.js';
+import { shellState, spendShells } from './shells.js';
 import { supporterKey } from './config.js';
 import { claimFreeItem } from './data.js';
 import { drawRoom, decorIcon, decorAnimated } from './roomview.js';
@@ -67,7 +68,7 @@ export function openRoomDecor({ person, home = false, friends = [], hour = 13, o
       btns.push(el('button', { class: 'wd-item', type: 'button', 'aria-pressed': String(on), on: { click: () => { sel[cat] = { id, v }; paint(); render(); } } }, [
         icon,
         el('span', { class: 'wd-item-name', text: it.name }),
-        it.free ? el('span', { class: 'wd-free', text: '無料' }) : null,
+        it.shells ? el('span', { class: 'wd-free wd-shell', text: `貝がら${it.shells}` }) : it.free ? el('span', { class: 'wd-free', text: '無料' }) : null,
         paidOf()[cat]?.id === id ? el('span', { class: 'wd-owned', text: '持っている' }) : freeOf()[cat]?.id === id ? el('span', { class: 'wd-owned', text: 'もらった' }) : null,
       ]));
     }
@@ -95,6 +96,34 @@ export function openRoomDecor({ person, home = false, friends = [], hour = 13, o
       if (!s) continue;
       const label = `${SHOP[c].label}：${itemLabel(c, s.id, s.v)}`;
       const nameOf = (x) => itemOf(c, x.id)?.name || '';
+      const cost = shellCost(c, s.id);
+      if (cost) {
+        // 貝がらの飾り：貝がらと交換（同じ飾りの色をかえるだけなら、貝がらはいらない）
+        if (same(s, free[c])) { lines.push(el('div', { class: 'wd-line is-owned' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: paid[c] ? `✓ 交換した（部屋では、買った${nameOf(paid[c])}が出ます）` : '✓ 交換した・部屋に出ています' })])); continue; }
+        if (paid[c]) { lines.push(el('div', { class: 'wd-line' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: `買った${nameOf(paid[c])}があるので、部屋ではそちらが出ます` })])); continue; }
+        const recolor = free[c]?.id === s.id;
+        const have = shellState().count;
+        const can = recolor || have >= cost;
+        const btn = el('button', { class: 'wd-buy wd-get', type: 'button', text: busy ? '交換しています…' : recolor ? '色をかえる' : can ? `貝がら${cost}こで交換` : `貝がらが、あと${cost - have}こ` });
+        btn.disabled = busy || !can;
+        btn.addEventListener('click', async () => {
+          if (busy || !(recolor || shellState().count >= cost)) return;
+          busy = true; status = ''; render();
+          const ok = await claimFreeItem(person, c, s.id, s.v);
+          busy = false;
+          if (ok) {
+            if (!recolor) spendShells(cost);
+            status = `${itemLabel(c, s.id, s.v)}と交換しました！ 部屋に出ています`;
+            onClaimed?.();
+          } else status = 'いまは、交換できませんでした（貝がらは減っていません）。少しあとで、もう一度ためしてね';
+          paint(); render();
+        });
+        lines.push(el('div', { class: 'wd-line' }, [
+          el('span', { class: 'wd-line-main' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-sub', text: recolor ? 'いまの飾りの色をかえます' : free[c] ? `いまの${nameOf(free[c])}と入れかわります` : `持っている貝がら：${have}こ` })]),
+          btn,
+        ]));
+        continue;
+      }
       if (isFree(c, s.id)) {
         if (same(s, free[c])) { lines.push(el('div', { class: 'wd-line is-owned' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: paid[c] ? `✓ もらった（部屋では、買った${nameOf(paid[c])}が出ます）` : '✓ もらった・部屋に出ています' })])); continue; }
         if (paid[c]) { lines.push(el('div', { class: 'wd-line' }, [el('span', { class: 'wd-line-name', text: label }), el('span', { class: 'wd-line-note', text: `買った${nameOf(paid[c])}があるので、部屋ではそちらが出ます` })])); continue; }
@@ -126,6 +155,8 @@ export function openRoomDecor({ person, home = false, friends = [], hour = 13, o
     }
     if (status) lines.push(el('p', { class: 'wd-status', role: 'status', text: status }));
     cart.replaceChildren(...(lines.length ? lines : [el('p', { class: 'wd-empty', text: '上から選ぶと、ここに出ます' })]));
+    const bal = root?.querySelector('.rd-shells');
+    if (bal) bal.textContent = `🐚 ${shellState().count}`;
     nightBtn.textContent = night ? '☀ 昼にもどす' : '🌙 夜にしてみる';
     nightBtn.setAttribute('aria-pressed', String(night));
   }
@@ -136,6 +167,7 @@ export function openRoomDecor({ person, home = false, friends = [], hour = 13, o
     el('div', { class: 'wd-card' }, [
       el('div', { class: 'wd-top' }, [
         el('div', {}, [el('p', { class: 'wd-kicker', text: '島のお店（見た目だけ）' }), el('h3', { class: 'wd-title', text: `${person.bed}号室を飾る` })]),
+        el('span', { class: 'rd-shells', 'aria-label': '持っている貝がら', text: `🐚 ${shellState().count}` }),
         el('button', { class: 'wd-close', type: 'button', 'aria-label': 'とじる', text: '×', on: { click: close } }),
       ]),
       el('div', { class: 'wd-stage rd-stage' }, [canvas, nightBtn]),
@@ -147,7 +179,8 @@ export function openRoomDecor({ person, home = false, friends = [], hour = 13, o
       cart,
       el('ul', { class: 'wd-notes' }, [
         el('li', { text: '島の物語や投票には影響しません' }),
-        el('li', { text: '部屋の広さや場所は、みんな同じです。飾りは部屋のなかにだけ出ます（クジラの断面図では、どの部屋も同じに見えます）' }),
+        el('li', { text: '部屋の広さや場所は、みんな同じです。飾った部屋は、クジラの断面図で光ります（無料の飾りでも光ります）' }),
+        el('li', { text: '「貝がら」の飾りは、毎日もらえる貝がらと交換します（お金では買えません）' }),
         el('li', { text: '「無料」の飾りは、ボタンを押すとすぐ部屋に出ます。1つの場所に1つまで（もらいなおすと入れかわります）' }),
         el('li', { text: '支払い確認後、翌日までに反映されます' }),
         el('li', { text: '色は、あとからInstagramのDMで変えられます（無料）' }),
