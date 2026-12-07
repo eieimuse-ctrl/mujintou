@@ -38,7 +38,7 @@ export function showDailyShell({ onCard } = {}) {
     const out = el('div', { class: 'sh-daily' });
     const draw = (got) => {
       const st = shellState();
-      out.replaceChildren(
+      out.replaceChildren(...[
         el('p', { class: 'wd-kicker', text: '今日の貝がら' }),
         el('div', { class: `sh-big${got ? ' is-got' : ''}` }, [shellPic('sh-pic sh-pic-big'), got ? el('span', { class: 'sh-plus', text: '+1' }) : null]),
         got
@@ -51,7 +51,7 @@ export function showDailyShell({ onCard } = {}) {
               el('button', { class: 'btn btn-small', type: 'button', text: 'とじる', on: { click: close } }),
             ])
           : el('button', { class: 'wd-buy wd-get sh-take', type: 'button', text: '受けとる', on: { click: () => { claimToday(); draw(true); } } }),
-      );
+      ].filter(present)); // null を渡すと「null」と出るので、はずす
     };
     draw(false);
     return [out];

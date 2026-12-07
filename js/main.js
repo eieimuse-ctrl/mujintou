@@ -276,6 +276,8 @@ async function buildIsland({ state, islanders, drifters = [] }) {
   for (const k of roadCells) trailCells.add(k);
   const world = createWorld({ canvas, terrain, deco, buildings: built.list, hub, trailCells, torches });
   const stageB = built.list.find((b) => b.type === 'stage') || null;
+  // 20日目〜：島と島をつなぐクジラ（21日目〜：中に島民みんなの部屋）。軽いので、向こうの島（重い）を待たずに、島といっしょに出す
+  if (state.day >= WHALE_DAY) world.addBuildingMesh(whaleBuilding({ rooms: bedsOpen(state.day) }));
   // 海の向こうの島の建物（温泉宿・大きな壺・浮かぶ大きな舟）。向こうの島ができたときに置く
   function placeFarBuildings(far) {
     for (const src of farBuildings) {
@@ -285,7 +287,6 @@ async function buildIsland({ state, islanders, drifters = [] }) {
       const y = src.afloat ? 0 : Math.max(1, far.heightAt(src.x, src.z));
       world.addBuildingMesh({ id: src.id, type: src.type, typeLabel: def.label, name: src.name || def.label, builtDay: src.builtDay, note: src.note || '', x: src.x, y, z: src.z, rot: src.rot, boxes: def.boxes, spots: [], far: true });
     }
-    if (state.day >= WHALE_DAY) world.addBuildingMesh(whaleBuilding({ rooms: bedsOpen(state.day) })); // 20日目〜：島と島をつなぐクジラ（21日目〜：中に島民みんなの部屋）
     // 島民が立たない所（建物のまわり）：お出かけ（adventure.js）が使う
     return farBuildings.map((src) => { const make = BUILDING_TYPES[src.type]; if (!make) return null; const def = make(src); const r = def.boxes.reduce((m, b) => Math.max(m, Math.hypot(Math.abs(b.p[0]) + b.s[0] / 2, Math.abs(b.p[2]) + b.s[2] / 2)), 0); return { x: src.x, z: src.z, r: r + 0.8 }; }).filter(Boolean);
   }
