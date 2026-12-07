@@ -12,7 +12,9 @@ import { SHOP_ORDER, itemLabel } from './shop.js';
 import { itemIcon } from './petart.js';
 import { bedsOpen, assignBeds } from './whalebeds.js';
 import { createWhaleView } from './whaleview.js';
-import { drawRoom, drawZ, doorIcon } from './roomview.js';
+import { drawRoom, drawZ, doorIcon, decorAnimated } from './roomview.js';
+import { openRoomDecor } from './roomdecor.js';
+import { ROOM_ORDER } from './shop.js';
 
 // 子要素に null / undefined / false が来たら飛ばす。
 const present = (c) => c !== null && c !== undefined && c !== false;
@@ -100,6 +102,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   let pendingNav = null; // 部屋から島民の詳細を開くとき、もどる先として積む
   let whaleFocus = -1, roomIndex = -1;
   let live = null; // main.js から：{ presence(i, t), status(i, t), hour() }（島のいまの動き）
+  let visitsById = new Map(); // お部屋訪問（data/visits.json）：島民ID → 訪問した日（動画の日目）の一覧
   let roomTimer = null;
   const inView = (v) => v === 'detail' || v === 'whale' || v === 'room';
 
@@ -659,8 +662,9 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     const a = presenceOf(roomIndex);
     const home = a?.phase === 'inside';
     const hour = live?.hour ? live.hour() : new Date().getHours() + new Date().getMinutes() / 60;
-    const key = `${roomIndex}|${home}|${Math.floor(hour * 6)}|${JSON.stringify(p.items || null)}`;
-    if (key !== roomBase.key) { roomBase.key = key; drawRoom(roomBase.cv, { person: p, home, night: !!a?.night, hour, friends: friendsOf(p), tick: null }); }
+    // 動く飾りがあるときは毎回描く。ないときは、変わったときだけ
+    const key = `${roomIndex}|${home}|${Math.floor(hour * 6)}|${JSON.stringify(p.items || null)}|${decorAnimated(p.items) ? roomTick : ''}`;
+    if (key !== roomBase.key) { roomBase.key = key; drawRoom(roomBase.cv, { person: p, home, night: !!a?.night, hour, friends: friendsOf(p), tick: decorAnimated(p.items) ? roomTick : null }); }
     roomCanvas.width = roomBase.cv.width; roomCanvas.height = roomBase.cv.height;
     roomCanvas.getContext('2d').drawImage(roomBase.cv, 0, 0);
     if (home) drawZ(roomCanvas, roomTick, hour);
@@ -679,11 +683,19 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     roomIndex = i;
     const prev = bedOrder[p.bed - 2], next = bedOrder[p.bed];
     const nb = (j, label) => (j === undefined ? el('span') : el('button', { class: 'btn btn-small', type: 'button', text: label, on: { click: () => showRoom(j, { push: false }) } }));
+    const decorNames = ROOM_ORDER.filter((c) => p.items?.[c]).map((c) => itemLabel(c, p.items[c].id, p.items[c].v));
+    const visited = visitsById.get(p.id) || [];
     fill(views.room, [
       insideHeader('クジラの部屋'),
       el('h3', { class: 'room-title' }, [el('b', { text: roomLabel(p) }), el('span', { text: `　${whoOf(p)}の部屋` })]),
+      visited.length ? el('p', { class: 'room-visit', text: `📹 ${visited.map((d) => `${d}日目`).join('・')}の動画で、お部屋訪問されました` }) : null,
       el('div', { class: 'room-frame' }, roomCanvas),
       el('p', { class: 'room-status', 'aria-live': 'polite' }),
+      decorNames.length ? el('p', { class: 'room-decor-names', text: `飾り：${decorNames.join('・')}` }) : null,
+      p.anonymous || p.sample ? null : el('button', { class: 'wd-open room-decor-open', type: 'button', on: { click: () => openRoomDecor({ person: p, home: isHome(i), friends: friendsOf(p), hour: live?.hour ? live.hour() : 13, onClaimed: () => { roomBase.key = ''; onItemsChanged?.(i); if (currentView === 'room' && roomIndex === i) showRoom(i, { push: false }); } }) } }, [
+        el('span', { class: 'wd-open-main' }, [el('b', { text: '部屋を飾る' }), el('span', { text: '天井・棚・窓に、1つずつ。置いてみるだけでもOK' })]),
+        el('span', { class: 'wd-open-go', 'aria-hidden': 'true', text: '›' }),
+      ]),
       el('p', { class: 'muted room-note', text: `${p.since ? `${p.since.slice(5).replace('-', '/')}に流れ着いた。` : ''}部屋はみんな同じ広さ。昼は3割くらい、夜は8割くらいの島民が部屋にいます。` }),
       el('div', { class: 'room-nav' }, [nb(prev, `‹ ${p.bed - 1}号室`), el('button', { class: 'btn btn-small', type: 'button', text: 'クジラの中を見る', on: { click: () => showWhale(i) } }), nb(next, `${p.bed + 1}号室 ›`)]),
       el('button', { class: 'btn btn-small room-who', type: 'button', text: `${whoOf(p)}の詳細を見る`, on: { click: () => { pendingNav = { kind: 'room', i }; onSelectIslander?.(i, { fromList: true }); } } }),
@@ -955,6 +967,8 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     setShowRequests(state.stageRequests);
     islanders = data.islanders;
     bedOrder = data.bedOrder || assignBeds(islanders);
+    visitsById = new Map();
+    for (const v of data.visits || []) { const a = visitsById.get(v.id) || []; a.push(v.day); visitsById.set(v.id, a); }
     drifters = data.drifters || [];
     ranked = rankIslanders(islanders);
     if (opts.portraitFor) portraitFor = opts.portraitFor;
