@@ -1790,3 +1790,37 @@ body[data-mode='cave'] #hud, body[data-mode='cave'] #panel, body[data-mode='cave
 .room-decor-open { margin-top: 4px; background: linear-gradient(135deg, #fff4c9, #dff3ff); }
 .room-decor-names { margin: 0 2px 6px; font-size: 12px; color: var(--ink-soft); }
 .room-visit { margin: -2px 0 8px; padding: 6px 10px; font-size: 13px; font-weight: 800; background: #fff1b8; border: 2px solid var(--ink); border-radius: 8px; }
+
+/* ---- 貝がら（毎日もらえる） ---- */
+#shell-chip { position: absolute; top: calc(var(--safe-top) + 94px); right: 10px; min-height: 30px; padding: 4px 10px; font-size: 14px; color: var(--ink); background: #fff8e6; border: 2px solid var(--ink); border-radius: 999px; box-shadow: 2px 2px 0 var(--ink); cursor: pointer; }
+body[data-mode='stage'] #shell-chip { visibility: hidden; }
+.sh-card { max-width: 380px; }
+.sh-daily { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 8px 4px 4px; text-align: center; }
+.sh-big { position: relative; display: flex; align-items: center; justify-content: center; width: 120px; height: 120px; background: radial-gradient(circle, #fff6d6 0 45%, transparent 70%); }
+.sh-big.is-got { animation: shpop 0.5s ease-out; }
+@keyframes shpop { 0% { transform: scale(0.6); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.sh-plus { position: absolute; right: 2px; top: 8px; font-size: 26px; font-weight: 900; color: #e8743a; text-shadow: 2px 2px 0 #fff; }
+.sh-pic { image-rendering: pixelated; }
+.sh-pic-big { width: 96px; height: 96px; }
+.sh-pic-mid { width: 56px; height: 56px; }
+.sh-pic-day { width: 24px; height: 24px; }
+.sh-count { margin: 0; font-size: 15px; }
+.sh-count b { margin-right: 6px; font-size: 26px; }
+.sh-lead { margin: 0; font-size: 13px; line-height: 1.6; }
+.sh-take { min-width: 160px; }
+.sh-actions { display: flex; gap: 8px; }
+.sh-sum { display: flex; align-items: center; gap: 12px; margin: 6px 0 10px; }
+.sh-sum .sh-count { display: flex; flex-direction: column; }
+.sh-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 6px; }
+.sh-day { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; font-size: 11px; color: var(--ink-soft); background: #f6ecd2; border-radius: 8px; }
+.sh-day.is-on { background: #fff1b8; color: var(--ink); }
+.sh-dot { height: 24px; line-height: 24px; font-size: 18px; color: #c9b98f; }
+.sh-items { margin: 0 0 6px; padding: 0; list-style: none; }
+.sh-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #d9c79a; }
+.sh-item-name { display: flex; flex-direction: column; flex: 1; font-size: 12px; color: var(--ink-soft); }
+.sh-item-name b { font-size: 14px; color: var(--ink); }
+.sh-cost { font-size: 13px; font-weight: 800; color: var(--ink-soft); }
+.sh-cost.is-ok { color: #2f8a4a; }
+.sh-how { margin: 6px 0; font-size: 12px; }
+.wd-shell { background: #fff1b8; color: #8a5a34; }
+.rd-shells { align-self: center; margin-left: auto; margin-right: 8px; padding: 2px 8px; font-size: 13px; font-weight: 800; background: #fff8e6; border: 2px solid var(--ink); border-radius: 999px; }

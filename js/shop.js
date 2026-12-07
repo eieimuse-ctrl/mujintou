@@ -59,6 +59,7 @@ export const SHOP = {
       jelly: { name: 'クラゲのランプ', note: 'ふわふわ上下する。夜になると、ぼんやり光る', vLabel: '光の色', v: { sky: ['水色', '#7fe3ff'], pink: ['桃', '#ff9ad8'], purple: ['紫', '#b59cff'] } },
       star: { name: '星のランプ', note: '天井に星がひとつ。夜は、きらっと光る', v: { gold: ['金', '#ffd34a'], silver: ['銀', '#dfe6f0'] } },
       bulbs: { name: '色つき電球', note: '天井にそって、小さな電球がならぶ。夜は、ちかちかまたたく', v: { color: ['いろいろ', 'rainbow'], warm: ['あたたかい色', '#ffcf6a'] } },
+      mobile: { name: '貝がらのモビール', free: true, shells: 7, note: '天井から、貝がらがゆらゆら。貝がら7つと交換（お金では買えない）', v: { white: ['白い貝', '#f4ecd8'], pink: ['桃色の貝', '#ffc2d6'] } },
     },
   },
   shelf: {
@@ -70,6 +71,7 @@ export const SHOP = {
       ship: { name: 'ボトルシップ', note: 'ビンの中に、小さな帆船', vLabel: '帆', v: { white: ['白い帆', '#ffffff'], red: ['赤い帆', '#e8475f'] } },
       goldfish: { name: '金魚鉢', note: '金魚が、くるくる泳ぐ', vLabel: '金魚', v: { red: ['赤い金魚', '#ff6a3d'], black: ['黒い金魚', '#3b3846'] } },
       globe: { name: 'スノードーム', note: '小さな島に、雪がふる', vLabel: '中身', v: { snow: ['雪', '#ffffff'], star: ['星', '#ffd34a'] } },
+      shelllamp: { name: '貝がらのランプ', free: true, shells: 5, note: '大きな貝がらのランプ。夜は、ほんのり光る。貝がら5つと交換（お金では買えない）', vLabel: '光', v: { warm: ['あたたかい光', '#ffcf6a'], sky: ['水色の光', '#9fe0ff'] } },
     },
   },
   window: {
@@ -81,6 +83,7 @@ export const SHOP = {
       curtain: { name: 'カーテン', note: '丸窓の左右に、カーテン', v: { red: ['赤', '#e8475f'], sky: ['水色', '#5cc8ff'], yellow: ['黄', '#f6d34a'], check: ['チェック', 'check'] } },
       chime: { name: '風鈴', note: '窓辺で、ちりんとゆれる', vLabel: 'ガラス', v: { sky: ['水色', '#9fe0ff'], red: ['赤', '#ff8a8a'] } },
       fish: { name: '窓の外の魚', note: '窓の外を、ときどき魚の群れが通る', v: { blue: ['青い魚', '#3f7fe0'], yellow: ['黄色い魚', '#f6d34a'] } },
+      beads: { name: '貝がらののれん', free: true, shells: 5, note: '窓の左右に、貝がらをつないだのれん。貝がら5つと交換（お金では買えない）', v: { white: ['白い貝', '#f4ecd8'], pink: ['桃色の貝', '#ffc2d6'] } },
     },
   },
 };
@@ -98,6 +101,8 @@ export const SHOP_LINKS = {
 
 export const itemOf = (cat, id) => SHOP[cat]?.items?.[id] || null;
 export const isFree = (cat, id) => !!itemOf(cat, id)?.free;
+// 貝がら（毎日もらえる。js/shells.js）と交換する飾りの、いる貝がらの数（0 なら貝がらの飾りではない）
+export const shellCost = (cat, id) => Number(itemOf(cat, id)?.shells) || 0;
 export const hasFree = (cat) => Object.values(SHOP[cat]?.items || {}).some((it) => it.free);
 export const variantName = (cat, id, v) => itemOf(cat, id)?.v?.[v]?.[0] || '';
 export const itemLabel = (cat, id, v) => {

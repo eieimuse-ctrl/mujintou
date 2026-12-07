@@ -33,7 +33,7 @@ const HX0 = 15, HX1 = 47, HY = 44;
 const sag = (x, d) => HY + Math.round(d * Math.sin(((x - HX0) / (HX1 - HX0)) * Math.PI));
 
 // 部屋の飾り（天井・棚・窓。js/shop.js の ceil・shelf・window）。動くもの・光るものがあると、絵を毎回描きなおす
-const ANIM = { ceil: ['jelly', 'bulbs'], shelf: ['goldfish', 'globe'], window: ['chime', 'fish'] };
+const ANIM = { ceil: ['jelly', 'bulbs', 'mobile'], shelf: ['goldfish', 'globe'], window: ['chime', 'fish', 'beads'] };
 export const decorAnimated = (items) => !!items && Object.entries(ANIM).some(([c, ids]) => items[c] && ids.includes(items[c].id));
 const RAINBOW = ['#ff5a5a', '#ffd34a', '#57d36b', '#4fb2ff', '#c08aff'];
 // 飾り1つを描く。g：2D コンテキスト、x0・y0：置き場所のもと（場所ごと）、night：夜（光るもの）
@@ -65,6 +65,16 @@ function drawDecor(g, cat, it, { x0, y0, tick = 0, night = false, glass = null, 
       dome.forEach((w, k) => R(-Math.floor(w / 2), 5 + bob + k, w, 1, k === 0 ? '#ffffff' : col));
       P(-2, 7 + bob, '#ffffff'); P(-3, 8 + bob, '#ffffff');
       for (let k = 0; k < 4; k++) { const tx = -3 + k * 2; for (let t = 0; t < 4; t++) P(tx + ((t + tick + k) % 2), 10 + bob + t, rgba(col, 0.85)); }
+    } else if (it.id === 'mobile') {
+      // 貝がらのモビール：横の棒から、3本のひもに貝がら。ゆらゆら
+      const col = v === 'pink' ? '#ffc2d6' : '#f4ecd8', line = '#7a5a3a';
+      R(0, 0, 1, 4, C.rope); R(-6, 4, 13, 1, '#8a5a34');
+      [[-5, 9], [0, 12], [5, 8]].forEach(([dx, len], k) => {
+        const sw = [0, 1, 0, -1][(tick + k) % 4];
+        for (let y = 5; y < 5 + len; y++) P(dx + (y > 5 + len / 2 ? sw : 0), y, 'rgba(255,255,255,0.7)');
+        const bx = dx + sw - 1, by = 5 + len;
+        R(bx, by, 3, 2, col); P(bx + 1, by - 1, col); P(bx - 1, by + 1, line); P(bx + 3, by + 1, line); R(bx, by + 2, 3, 1, line); P(bx + 1, by + 1, line);
+      });
     } else if (it.id === 'star') {
       const col = v === 'silver' ? '#dfe6f0' : '#ffd34a', dark = v === 'silver' ? '#9aa4b8' : '#c9961e';
       if (night) glow(0, 9, 13, rgba(col, 0.55));
@@ -102,6 +112,15 @@ function drawDecor(g, cat, it, { x0, y0, tick = 0, night = false, glass = null, 
       }
       rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === 'X') P(1 + x, -8 + y, col); }));
       P(5, -6, mark); P(4, -5, mark); P(6, -4, mark); P(3, -3, mark); P(7, -3, mark); P(5, -2, mark);
+    } else if (it.id === 'shelllamp') {
+      // 貝がらのランプ：大きな二枚貝のかさ。夜は光る
+      const col = v === 'sky' ? '#9fe0ff' : '#ffcf6a';
+      if (night) glow(5, -6, 12, rgba(col, 0.6));
+      R(3, -2, 5, 2, '#8a5a34'); R(5, -5, 1, 3, '#6b4a2b');
+      const rows = [[1, 9], [0, 11], [0, 11], [1, 9], [3, 5]];
+      rows.forEach(([x, w], k) => R(x, -10 + k, w, 1, k === 4 ? '#e8d8c0' : '#fff4e6'));
+      for (let k = 0; k < 5; k++) P(1 + k * 2, -9, '#d9c4a8');
+      R(3, -6, 5, 1, night ? col : '#f3e2bc');
     } else if (it.id === 'ship') {
       R(0, -7, 12, 7, 'rgba(160,220,210,0.55)'); R(0, -7, 12, 1, '#9fd8cc'); R(0, -1, 12, 1, '#9fd8cc'); R(-1, -6, 1, 5, '#9fd8cc');
       R(12, -5, 2, 3, '#8a5a34');
@@ -145,6 +164,14 @@ function drawDecor(g, cat, it, { x0, y0, tick = 0, night = false, glass = null, 
         for (let x = 0; x < wR; x++) P(10 + x - (y > 2 ? 1 : 0), y, pat(x, y));
       }
       R(-12, 3, 4, 1, '#ffd34a'); R(9, 3, 4, 1, '#ffd34a');
+    } else if (it.id === 'beads') {
+      // 貝がらののれん：丸窓の左右に、貝がらをつないだひも
+      const col = v === 'pink' ? '#ffc2d6' : '#f4ecd8', alt = v === 'pink' ? '#ffffff' : '#ffc2d6';
+      R(-14, -13, 29, 1, '#8a5a34');
+      for (const [x0b, k0] of [[-13, 0], [-11, 1], [11, 0], [13, 1]]) {
+        const sw = [0, 1, 0, -1][(tick + k0) % 4];
+        for (let k = 0; k < 6; k++) { const y = -11 + k * 3; P(x0b + (k > 2 ? sw : 0), y, 'rgba(255,255,255,0.6)'); R(x0b - 1 + (k > 2 ? sw : 0), y + 1, 2, 2, k % 2 ? alt : col); }
+      }
     } else if (it.id === 'chime') {
       const col = v === 'red' ? '#ff8a8a' : '#9fe0ff';
       const sw = [0, 1, 0, -1][tick % 4];
@@ -197,6 +224,12 @@ export function decorIcon(cat, id, v) {
       }
     }
     else if (id === 'chime') drawDecor(g, 'window', it, { x0: 20, y0: 14 });
+    else if (id === 'beads') {
+      const col = v === 'pink' ? '#ffc2d6' : '#f4ecd8', alt = v === 'pink' ? '#ffffff' : '#ffc2d6';
+      g.fillStyle = '#c9a86a'; g.fillRect(4, 3, 8, 11); g.fillStyle = '#8fd0ea'; g.fillRect(5, 4, 6, 9);
+      g.fillStyle = '#8a5a34'; g.fillRect(0, 1, 16, 1);
+      for (const x of [1, 13]) for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? alt : col; g.fillRect(x, 3 + k * 3, 2, 2); }
+    }
     else drawDecor(g, 'window', it, { x0: 8, y0: 2 });
   }
   return c;
