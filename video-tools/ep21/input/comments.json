@@ -226,46 +226,46 @@
   {
    "commentId": null,
    "userId": "2512_mkh",
-   "name": "2512_mkh",
+   "name": "未設定",
    "text": "最新型の船！(私ぱんです！)",
    "likes": 0,
    "likeCount": 0,
    "at": null,
    "replyTo": null,
    "source": "screenshot",
-   "status": "unknown",
+   "status": "drifter",
    "mentions": [],
    "vote": null
   },
   {
    "commentId": null,
    "userId": "uroim_yudaodesu",
-   "name": "uroim_yudaodesu",
+   "name": "yudaidesu",
    "text": "人魚と魚人の王国",
    "likes": 2,
    "likeCount": 2,
    "at": null,
    "replyTo": null,
    "source": "screenshot",
-   "status": "unknown",
+   "status": "drifter",
    "mentions": [],
    "vote": null
   },
   {
    "commentId": null,
    "userId": "budoutou2",
-   "name": "budoutou2",
+   "name": "sota21",
    "text": "ちっちゃいキングギドラがいたらいいな",
    "likes": 0,
    "likeCount": 0,
    "at": null,
    "replyTo": null,
    "source": "screenshot",
-   "status": "unknown",
+   "status": "drifter",
    "mentions": [],
    "vote": null
   }
  ],
- "note": "投稿表示・API total_count とも19件（うち公式アカウントの質問コメント1件）。API取得9件に、ユーザー提供スクリーンショットから9件を補完し、視聴者コメント18件が揃った。仲良し（@タグ）・ステージ希望は無し。名簿外の4人（1556178m、2512_mkh、uroim_yudaodesu、budoutou2）は上陸名簿に入れず、予想コメントとして名前つきで含める。",
+ "note": "投稿表示・API total_count とも19件（うち公式アカウントの質問コメント1件）。API取得9件に、ユーザー提供スクリーンショットから9件を補完し、視聴者コメント18件が揃った。仲良し（@タグ）・ステージ希望は無し。2512_mkh、uroim_yudaodesu、budoutou2は2026-12-07のフォロワー動画補完で漂流者登録しday21上陸予定。1556178mは名簿外のまま。",
  "supplementedAt": "2026-12-07T12:54:00+09:00"
 }

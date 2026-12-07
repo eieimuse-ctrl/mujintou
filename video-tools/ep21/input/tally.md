@@ -27,7 +27,7 @@
 14. budoutou2 ♥0「ちっちゃいキングギドラがいたらいいな」
 
 ※ 仲良し（@タグのペア）・ステージ希望は無し。
-※ ririna6478（うみ）は漂流中（day21上陸予定）。1556178m、2512_mkh、uroim_yudaodesu、budoutou2 は名簿外のため上陸名簿に入れず、予想コメントとして名前つきで含める。他13人は島民。
+※ ririna6478（うみ）は漂流中（day21上陸予定）。2512_mkh（未設定）、uroim_yudaodesu（yudaidesu）、budoutou2（sota21）は2026-12-07のフォロワー動画補完で漂流者登録しday21上陸予定。1556178m は名簿外のまま。他13人は島民。
 
 ## いいね合計
 
@@ -37,10 +37,12 @@
 
 ## 上陸名簿（day21予定）
 
-- 現在の島民1,601人＋上陸予定21人＝1,622人として `islanders.json` を作成
-- 上陸21人：ai.milkyway24、hitori1240、kimi_11290、un_ay1025、kazusa20150408、ta0_24、snnnnnaz、vuevuere、kazuto.15.80、tsuchiinu_fc、nari_11777、yaoli7819、tsugumiokawa、yuto10531、ririna6478、machamacha1257、rito0117h、s0_ulx.t、axa_h3r301z2、takan11111、nonhara1219
-- 起点の6人（hitori1240、ai.milkyway24、kimi_11290、un_ay1025、kazusa20150408、ta0_24）に、直近の漂流者同期で増えた15人を加えた。直近同期（2026-12-07 11:49）で新規追加は無し。
-- axa_h3r301z2（ずすお）は島民 axa_sx3z2（ずすお）と別人と決定済み（2026-12-06）のため新規上陸者として含めた。その他、改名の疑いがある者は見当たらなかった。
+- 現在の島民1,601人＋上陸予定67人＝1,668人として `islanders.json` を作成
+- 上陸67人：ai.milkyway24、hitori1240、kimi_11290、un_ay1025、kazusa20150408、ta0_24、snnnnnaz、vuevuere、kazuto.15.80、tsuchiinu_fc、nari_11777、yaoli7819、tsugumiokawa、yuto10531、ririna6478、machamacha1257、rito0117h、s0_ulx.t、axa_h3r301z2、takan11111、nonhara1219、211_arai、atsuyoshi_8_4、utida2011、gyo_uzadayo、takuya.0523、kaname.0716、ponkichi2011、yuito.9621、s.y.sugai、tama_.728、rihk_.08、sushidahaoki、tom_touhouproject、maya232323to、kei423sama、shananyong6、rioto1211t、ogriiiins、badger.9184487、nananini4111223、krc09_18、iwaren92287、nari33974、higashisota、723_aha、manuke2013115、uroim_yudaodesu、kanarei08、aobaseball18、yurin2031、budoutou2、gonta_7206、yuto110522、f_ofo3_90、tetsutadayon、chimachima0626、riyuuto2617、mm_.7rq、aito_0530、jimnny365、hima0.731、sky.fast314159、demonkaka11027532、gugutu.ch、h1r0lx._.1129、2512_mkh
+- 起点の21人に、2026-12-07のフォロワー一覧画面録画（フォローした日が新しい順）から補完した46人を加えた。動画補完分は漂流者としてFirebase・ローカル名簿にも登録済み。
+- axa_h3r301z2（ずすお）は島民 axa_sx3z2（ずすお）と別人と決定済み（2026-12-06）のため新規上陸者として含めた。
+- 改名疑いで保留（未登録）：hi7t.a2525（ひなた）、yuu09143（ゆう）、s_riku118（りく）、takumi45375（たくみ）、raimu.rim（RIM）、xiarenrikutchi2nideru（りく）、miiiiiiii_____m5前後のID（み）。表示名が既存島民と一致するため、本人確認待ち。
+- 動画内の speed_pro9999 は既存島民、syuya_1212 は cok.1212 の表示名のため新規登録なし。
 
 ## 品物・売上
 
