@@ -1,10 +1,14 @@
 // ひらくまでの読み込み画面：島民が、島の準備をしている（名前は、前にひらいたときの島民から）。
 // main.js より先に、小さいこのファイルだけで動く（three.js などの読み込みを待たない）。
-const KEY = 'mujintou.loadnames.v1';
+import { islanderAtlas, FRAME_W, FRAME_H, FRAMES } from './pixelart.js';
+
+const KEY = 'mujintou.loadnames.v2';
 
 export function rememberNames(islanders) {
   try {
-    const named = (islanders || []).filter((p) => p && !p.anonymous && p.name && p.name !== '未設定' && p.name.length <= 12).map((p) => p.name);
+    // 島で見るのと同じ姿で描けるように、見た目が決まる項目（id・色・仕事・お店の品物・道具の時代）もいっしょに
+    const named = (islanders || []).filter((p) => p && !p.anonymous && p.name && p.name !== '未設定' && p.name.length <= 12)
+      .map((p) => ({ id: p.id, name: p.name, color: p.color, job: p.job, items: p.items || null, toolAge: p.toolAge || '' }));
     const pick = [];
     for (let k = 0; k < 40 && named.length; k++) pick.push(named.splice(Math.floor(Math.random() * named.length), 1)[0]);
     localStorage.setItem(KEY, JSON.stringify(pick));
@@ -12,7 +16,7 @@ export function rememberNames(islanders) {
 }
 
 function loadNames() {
-  try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((s) => typeof s === 'string') : []; } catch { return []; }
+  try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a.filter((p) => p && p.id && typeof p.name === 'string') : []; } catch { return []; }
 }
 
 // {a}・{b} は島民の名前（名前がないときは「島民」）
@@ -50,19 +54,22 @@ function start() {
   const g = cv.getContext('2d');
   const names = loadNames();
   const rnd = (a) => a[Math.floor(Math.random() * a.length)];
-  const people = [0, 1, 2].map((k) => ({ x: 12 + k * 24, shirt: rnd(SHIRTS), hair: rnd(HAIRS), skin: rnd(SKINS), ph: k * 2, name: '' }));
+  const people = [0, 1, 2].map((k) => ({ x: 12 + k * 24, shirt: rnd(SHIRTS), hair: rnd(HAIRS), skin: rnd(SKINS), ph: k * 2, name: '', atlas: null }));
+  const atlasOf = (p) => { try { return islanderAtlas(p); } catch { return null; } };
   let line = Math.floor(Math.random() * LINES.length);
   const say = () => {
-    const a = names.length ? rnd(names) : '島民';
-    let b = names.length > 1 ? rnd(names) : '島民';
-    if (b === a) b = names.find((n) => n !== a) || '島民';
+    const A = names.length ? rnd(names) : null;
+    let B = names.length > 1 ? rnd(names) : null;
+    if (B === A) B = names.find((n) => n !== A) || null;
+    const a = A ? A.name : '島民', b = B ? B.name : '島民';
     const s = LINES[line % LINES.length];
     text.textContent = names.length ? s.replace('{a}', a).replace('{b}', b) : s.replace('{a}さんと{b}さん', '島民たち').replace('{a}さん', '島民');
     // 名札：話題の人を真ん中に。となりは、いっしょの人か、ほかの島民
     const two = s.includes('{b}');
-    const others = names.filter((n) => n !== a && n !== b);
-    const tags = names.length ? [two ? b : rnd(others.length ? others : names), a, rnd(others.length ? others : names)] : ['', '', ''];
-    people.forEach((q, k) => { q.name = tags[k]; q.shirt = rnd(SHIRTS); q.hair = rnd(HAIRS); q.skin = rnd(SKINS); });
+    const others = names.filter((n) => n !== A && n !== B);
+    const who = names.length ? [two ? B : rnd(others.length ? others : names), A, rnd(others.length ? others : names)] : [null, null, null];
+    // 名前がわかる島民は、島で見るのと同じ姿（islanderAtlas）。はじめての人は、かんたんな島民
+    people.forEach((q, k) => { q.name = who[k]?.name || ''; q.atlas = who[k] ? atlasOf(who[k]) : null; q.shirt = rnd(SHIRTS); q.hair = rnd(HAIRS); q.skin = rnd(SKINS); });
     line += 1 + Math.floor(Math.random() * 3);
   };
   let tick = 0;
@@ -80,13 +87,22 @@ function start() {
     g.textAlign = 'center';
     for (const p of people) {
       const up = (tick + p.ph) % 4 < 2 ? 1 : 0; // ぴょこぴょこ
-      const x = p.x, y = 16 - up;
+      let x = p.x, y = 16 - up;
+      if (p.atlas) {
+        // 島と同じ絵（18×24 のコマ）。待つ⇔よろこぶ を交互に
+        const f = up ? FRAMES.cheer : FRAMES.idle, Z = 3, w = FRAME_W * Z, h = FRAME_H * Z;
+        const cx = (x + 3) * S, bottom = 31 * S;
+        g.imageSmoothingEnabled = false;
+        g.drawImage(p.atlas, f * FRAME_W, 0, FRAME_W, FRAME_H, cx - w / 2, bottom - h, w, h);
+        y = (bottom - h) / S + 2;
+      } else {
       px(p.hair, x, y, 6, 2);
       px(p.skin, x, y + 2, 6, 3);
       px('#2b2230', x + 1, y + 3, 1, 1); px('#2b2230', x + 4, y + 3, 1, 1);
       px(p.shirt, x, y + 5, 6, 4);
       if (up) { px(p.skin, x - 1, y + 3, 1, 2); px(p.skin, x + 6, y + 3, 1, 2); } else { px(p.skin, x - 1, y + 5, 1, 2); px(p.skin, x + 6, y + 5, 1, 2); }
       px('#3a3a5a', x + 1, y + 9, 1, 3 + up); px('#3a3a5a', x + 4, y + 9, 1, 3 + up);
+      }
       if (p.name) {
         // 名札（頭の上）
         const nm = p.name.length > 6 ? p.name.slice(0, 6) + '…' : p.name;
