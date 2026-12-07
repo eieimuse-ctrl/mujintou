@@ -711,6 +711,10 @@ const UI_ICONS = {
     rows: ['....KK....', '...KRRK...', '..KRRRRK..', '.KRRRRRRK.', 'KKWWWWWWKK', '.KWWKKWWK.', '.KWWKKWWK.', '.KKKKKKKK.'],
     pal: { K: INK, R: '#e8643c', W: '#f7e7b8' },
   },
+  whale: {
+    rows: ['..........KK', '..KKKKK..KBK', '.KBBBBBK.KBK', 'KBBBBBBBKBK.', 'KBKBBBBBBK..', 'KBBPBBBBBK..', 'KWWWWWWWK...', '.KKKKKKK....'],
+    pal: { K: INK, B: '#3c5a82', W: '#dfe6ee', P: '#e88aa0' },
+  },
   heart: { rows: BUBBLE_ICONS.heart.rows.slice(0, 6), pal: BUBBLE_ICONS.heart.pal },
   note: { rows: BUBBLE_ICONS.note.rows, pal: BUBBLE_ICONS.note.pal },
   bolt: { rows: BUBBLE_ICONS.bolt.rows, pal: BUBBLE_ICONS.bolt.pal },

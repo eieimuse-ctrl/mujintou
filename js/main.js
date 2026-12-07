@@ -543,7 +543,7 @@ async function buildIsland({ state, islanders, drifters = [] }) {
   }
   requestAnimationFrame(frame);
 
-  const api = { world, actors, orbit, sim, terrain, nav, clock, hub, drifts, enterStage };
+  const api = { world, actors, orbit, sim, terrain, nav, clock, hub, drifts, enterStage, ui };
   if (DEBUG) window.__island = api;
   return api;
 }

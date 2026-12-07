@@ -2,6 +2,7 @@
 // 正規化は DOM に依存しないので Node でも検証できる。
 
 import { DEFAULT_ISLAND_NAME, DATA_URLS, DEMO_DATA_URLS, RTDB_BASE, BARRIERS, DEFAULT_BARRIER, supporterKey } from './config.js';
+import { assignBeds } from './whalebeds.js';
 import { DISTRICTS, DISTRICT_INDEX, DISTRICT_ALIASES, MAP_VERSION, HALF, V1_HALF } from './terrain.js';
 import { drifterColor } from './drift.js';
 import { normalizeItems, mergeItems, itemOf, isFree } from './shop.js';
@@ -323,7 +324,9 @@ export function normalizeData(stateRaw, rosterRaw, driftRaw = null) {
     // 火の番：島に来た順に、森の道の1本目・2本目…（1本に1人。獣は火をこわがるので、火が消えると道は戻ってしまう）
     islanders.forEach((p, i) => { p.torchNo = i < state.forestRoad.need ? i + 1 : null; });
   }
-  return { state, islanders, drifters: normalizeDrifters(driftRaw, seen) };
+  // クジラの中の寝床（21日目〜）：島民みんなに1つずつ。流れ着いた日 → ID の順（whalebeds.js）
+  const bedOrder = assignBeds(islanders);
+  return { state, islanders, bedOrder, drifters: normalizeDrifters(driftRaw, seen) };
 }
 
 // 行方不明（動画の筋書き）：{ "day": 3, "text": "…", "x": -125, "z": -35 }。day 以降だけ有効。
