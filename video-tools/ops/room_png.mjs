@@ -11,15 +11,16 @@ import puppeteer from 'puppeteer-core';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '..', '..');
 const arg = (k, d = null) => { const i = process.argv.indexOf(k); return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : d; };
-const ep = arg('--ep'), id = arg('--id'), out = arg('--out');
-if (!ep || !id || !out) { console.log('使い方：node video-tools/ops/room_png.mjs --ep 21 --id <InstagramID> --out <PNG> [--hour 13] [--away] [--scale 9] [--tick 0]'); process.exit(1); }
+const ep = arg('--ep'), id = arg('--id') || '', out = arg('--out');
+if (!ep || !out || (!id && !process.argv.includes('--whale'))) { console.log('使い方：node video-tools/ops/room_png.mjs --ep 21 --id <InstagramID> --out <PNG> [--hour 13] [--away] [--scale 9] [--tick 0]'); process.exit(1); }
 const input = path.join(REPO, 'video-tools', `ep${ep}`, 'input');
 const readJson = (f) => (fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null);
 const roster = readJson(path.join(input, 'islanders.json'));
 if (!roster) { console.log(`止めました：${input}/islanders.json がありません`); process.exit(1); }
 const items = readJson(path.join(input, 'items.json'));
 const free = readJson(path.join(input, 'free.json'));
-const opts = { id, day: Number(ep), hour: Number(arg('--hour', '13')), home: !process.argv.includes('--away'), scale: Number(arg('--scale', '9')), tick: Number(arg('--tick', '0')) };
+const opts = { id, day: Number(ep), hour: Number(arg('--hour', '13')), home: !process.argv.includes('--away'), scale: Number(arg('--scale', '9')), tick: Number(arg('--tick', '0')), whale: process.argv.includes('--whale'), lit: Number(arg('--lit', '0.3')) };
+// --whale：クジラの断面図（みんなの部屋）を PNG に。--id の部屋を光らせる（--id - なら光らせない）。--lit：明かりのついた部屋の割合（動画用の見本）
 
 function findChrome() {
   if (process.env.CHROME) return process.env.CHROME;
@@ -57,7 +58,21 @@ try {
       seen.add(pid);
       list.push({ ...p, id: pid, joinedDay: jd, displayName: p.anonymous ? '匿名の島民' : p.name || pid, relationships: p.relationships || [] });
     }
-    assignBeds(list);
+    const order = assignBeds(list);
+    if (opts.whale) {
+      const { createWhaleView } = await import('/js/whaleview.js');
+      const wv = createWhaleView({});
+      document.body.append(wv.scroller);
+      let h = 0;
+      const lit = (i) => { const s = String(list[i].id); let x = 2166136261; for (let k = 0; k < s.length; k++) x = Math.imul(x ^ s.charCodeAt(k), 16777619) >>> 0; return (x % 1000) / 1000 < opts.lit; };
+      const fi = list.findIndex((p) => p.id === opts.id);
+      wv.render(list, order, fi, lit);
+      const cv = wv.scroller.querySelector('canvas');
+      const big = document.createElement('canvas');
+      big.width = cv.width * opts.scale; big.height = cv.height * opts.scale;
+      const g = big.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, big.width, big.height);
+      return { png: big.toDataURL('image/png'), room: fi >= 0 ? list[fi].bed : 0, name: `クジラの断面図（${list.length}室）`, w: big.width, h: big.height, items: null };
+    }
     const person = list.find((p) => p.id === opts.id);
     if (!person) return { error: '名簿にいません' };
     if (!person.anonymous) {
