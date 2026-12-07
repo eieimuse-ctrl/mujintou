@@ -368,9 +368,10 @@ export function buildNav(terrain, { blocked = new Set(), decks = new Map(), outO
     let best = -1;
     let bestD = Infinity;
     for (let ring = 0; ring <= maxRing; ring++) {
+      // 輪のふちのマスだけを見る（以前は正方形の中を全部まわって、ふち以外を捨てていた。結果は同じ）
       for (let dj = -ring; dj <= ring; dj++) {
-        for (let di = -ring; di <= ring; di++) {
-          if (Math.max(Math.abs(di), Math.abs(dj)) !== ring) continue;
+        const edgeRow = dj === -ring || dj === ring;
+        for (let di = -ring; di <= ring; di += edgeRow || ring === 0 ? 1 : 2 * ring) {
           const i = c.i + di;
           const j = c.j + dj;
           if (!inGrid(i, j) || !grid[idx(i, j)]) continue;

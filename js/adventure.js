@@ -441,7 +441,8 @@ export function createAdventures({ islanders, day, sim = null, mainMap = null, b
   function homePose(i, T, tMs) {
     if (!T.home) {
       let P = null;
-      for (let dt = 60000; dt <= 300000 && !P; dt += 60000) { const s = sim.stateAt(i, T.tBack + dt); if (!mainMap.isDeck(s.x, s.z)) P = M.pathTo(s.x, s.z, BOARD.main); }
+      // 帰る先は、その時刻の「決まった位置」（stateAt だと時刻ごとに島民みんなの計画を作ることになり、ひらいた直後に何秒も固まった）
+      for (let dt = 60000; dt <= 300000 && !P; dt += 60000) { const s = sim.homeAt ? sim.homeAt(i, T.tBack + dt) : sim.stateAt(i, T.tBack + dt); if (!mainMap.isDeck(s.x, s.z)) P = M.pathTo(s.x, s.z, BOARD.main); }
       if (!P) P = poly([BOARD.main, BOARD.main]);
       P = rev(P);
       T.home = { P, t0: T.tBack, t1: T.tBack + (P.len / V) * 1000, last: null };

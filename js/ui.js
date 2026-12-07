@@ -965,6 +965,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
       return;
     }
     l.hidden = false;
+    if (l.dataset.fun && text === '島を読み込み中…') return; // 読み込み画面（loading.js）が島民の様子を出している
     l.querySelector('.loading-text').textContent = text;
   }
 
