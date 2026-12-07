@@ -493,6 +493,48 @@ def board_whale(base, d, n, x0, x1):
         d.text((cx + 140, bh[1] - 190), '約9m', font=font(54, True), fill=(255, 214, 74))
     return base
 
+def board_mouth(base, d, n, x0, x1):
+    """豆知識：クジラの口の中（ヒゲクジラには歯がなく、くじらひげで海水をこす。舌はゾウ1頭分）"""
+    cx, cy = W // 2 + 20, 790
+    blue, dark, pink = (70, 110, 160), (40, 70, 110), (232, 138, 160)
+    # 横から見た頭：上あご（上）と下あご（下）のあいだが口
+    d.polygon([(cx - 380, cy - 40), (cx + 300, cy - 190), (cx + 330, cy - 120), (cx - 330, cy - 10)], fill=blue)          # 上あご
+    d.polygon([(cx - 360, cy + 40), (cx + 320, cy + 150), (cx + 300, cy + 220), (cx - 380, cy + 110)], fill=blue)         # 下あご
+    d.rounded_rectangle([cx + 230, cy - 200, cx + 380, cy + 230], 60, fill=blue)                                          # 頭のうしろ
+    d.polygon([(cx - 340, cy + 50), (cx + 300, cy + 140), (cx + 300, cy + 170), (cx - 360, cy + 90)], fill=(225, 232, 240))  # のど（白）
+    d.polygon([(cx - 330, cy - 8), (cx + 300, cy - 118), (cx + 300, cy + 140), (cx - 340, cy + 48)], fill=(70, 30, 46))  # 口の中（暗い）
+    d.ellipse([cx + 250, cy - 170, cx + 280, cy - 140], fill=(255, 255, 255)); d.ellipse([cx + 258, cy - 162, cx + 272, cy - 148], fill=(28, 26, 46))
+    # 舌
+    tongue = [(cx - 200, cy + 60), (cx + 260, cy + 120), (cx + 260, cy + 70), (cx - 120, cy + 22)]
+    d.polygon(tongue, fill=(255, 196, 120) if n >= 4 else pink)
+    # くじらひげ（上あごから下がる、たくさんの板）
+    for k in range(26):
+        x = cx - 300 + k * 22
+        ytop = cy - 14 - (x - (cx - 330)) * 0.165
+        d.line([(x, ytop), (x - 4, ytop + 120)], fill=(240, 226, 196) if n < 1 else (255, 214, 74), width=8)
+    if n >= 1:
+        d.text((cx - 360, cy - 250), 'くじらひげ', font=font(50, True), fill=(255, 214, 74))
+        d.line([(cx - 200, cy - 190), (cx - 160, cy - 60)], fill=(255, 214, 74), width=6)
+    if n >= 2:
+        d.rounded_rectangle([cx + 10, cy - 330, cx + 380, cy - 250], 30, fill=(255, 255, 255))
+        d.text((cx + 34, cy - 318), 'つめ・髪と同じ', font=font(44, True), fill=(40, 30, 20))
+    if n >= 3:  # 海水が、ひげのすき間から外へ
+        for k in range(4):
+            x = cx - 220 + k * 120
+            ytop = cy - 14 - (x - (cx - 330)) * 0.165 + 150
+            d.polygon([(x - 18, ytop), (x + 18, ytop), (x, ytop + 70)], fill=(120, 200, 240))
+        d.text((cx - 380, cy + 176), '海水は外へ、エサは口に残る', font=font(38, True), fill=(255, 255, 255))
+    if n >= 4:  # 舌＝ゾウ1頭分
+        ex, ey = cx + 230, cy + 250
+        g = (190, 190, 200)
+        d.rounded_rectangle([ex - 70, ey - 40, ex + 70, ey + 40], 30, fill=g)
+        d.ellipse([ex + 40, ey - 60, ex + 110, ey + 10], fill=g)
+        d.rectangle([ex + 92, ey - 10, ex + 108, ey + 60], fill=g)
+        for lx in (-55, -20, 20, 55):
+            d.rectangle([ex + lx - 10, ey + 30, ex + lx + 10, ey + 70], fill=g)
+        d.text((ex - 610, ey - 4), '舌 ＝ ゾウ1頭分', font=font(46, True), fill=(255, 214, 74))
+    return base
+
 def board(base, B, t):
     """豆知識コーナー：黒板と、木の舟の断面図（steps の時刻で1段ずつ描き足す）"""
     d = ImageDraw.Draw(base, 'RGBA')
@@ -507,6 +549,7 @@ def board(base, B, t):
     if B.get('kind') == 'egg': return board_egg(base, d, n, x0, x1)
     if B.get('kind') == 'gold': return board_gold(base, d, n, x0, x1)
     if B.get('kind') == 'whale': return board_whale(base, d, n, x0, x1)
+    if B.get('kind') == 'mouth': return board_mouth(base, d, n, x0, x1)
     # 断面図：U の形の船体
     def shell(w, h, th, col):
         d.polygon([(cx - w, by - h), (cx - w + th, by - h), (cx - th // 2, by - th), (cx + th // 2, by - th), (cx + w - th, by - h), (cx + w, by - h), (cx + th, by), (cx - th, by)], fill=col)
