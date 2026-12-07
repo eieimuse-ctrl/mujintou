@@ -71,8 +71,15 @@ export function underWhale(x, z, margin = 2) {
 export const onBack = (s, l = 0) => world(s * G.L, l);
 // 乗り降りの場所：浜の、クジラの外（向こうの島の側＝頭、元の島の側＝しっぽ）。ここから背中の道へまっすぐ乗る
 export const BOARD = { far: world(-SNOUT - 9, 0), main: world(G.L + FLUKE + 8, 0) };
+// 21日目〜：クジラの中の部屋への入口。口の玄関（あごの上、口の線の左右）と、しっぽの勝手口（浜にのせた尾びれの上の左右）。
+// まんなかの背中の道はふさがない。島民はここから、中の自分の部屋へおりていく（js/adventure.js）
+const DOOR_TAIL = { lx: G.L + 7, lat: 13 }, DOOR_MOUTH = { lx: -1.4, lat: 12 };
+export const DOORS = {
+  tail: [-1, 1].map((sd) => ({ ...world(DOOR_TAIL.lx, sd * DOOR_TAIL.lat), y: SEA + WHALE.H * E })),
+  mouth: [-1, 1].map((sd) => ({ ...world(DOOR_MOUTH.lx, sd * DOOR_MOUTH.lat), y: SEA + topLocal(0) })),
+};
 // world.addBuildingMesh に渡す形（ローカル座標。+x が頭→しっぽ）
-export function whaleBuilding() {
+export function whaleBuilding({ rooms = false } = {}) {
   const W = WHALE.W, H = WHALE.H, boxes = [];
   const box = (x, y, z, w, h, d, c) => boxes.push({ p: [x, y, z], s: [w, h, d], c });
   for (let i = 0; i < NSEG; i++) {
@@ -99,7 +106,25 @@ export function whaleBuilding() {
   const tf = H * E;
   box(G.L + FLUKE / 2, (tf - 4) / 2, 0, FLUKE, tf + 4, W * 0.9, '#3c5a82');
   box(G.L + FLUKE - 2, tf + 0.03, 0, 3, 0.1, W * 0.22, '#2a4060');
-  return { id: 'whale', type: 'whale', typeLabel: 'クジラ', name: '島と島をつなぐクジラ', builtDay: WHALE_DAY, note: '小箱の笛で呼ばれた。頭は向こうの島、しっぽは元の島の浜にのせている。背中を歩いて行き来できる', x: G.ax, y: SEA, z: G.az, rot: (Math.atan2(-G.uz, G.ux) * 180) / Math.PI, boxes, spots: [], far: true };
+  if (rooms) {
+    // 口の玄関：口の線の左右が開いていて、奥から明かりがもれている
+    for (const sd of [-1, 1]) {
+      const z = sd * DOOR_MOUTH.lat;
+      box(DOOR_MOUTH.lx, t0 + 0.06, z, 2.9, 0.08, 7.4, '#e88aa0'); // くちびる
+      box(DOOR_MOUTH.lx, t0 + 0.12, z, 2.3, 0.08, 6.4, '#1c1420');
+      box(DOOR_MOUTH.lx + 0.75, t0 + 0.18, z, 0.6, 0.06, 4.6, '#ffcf6a');
+    }
+    // しっぽの勝手口：尾びれの上の、木の枠の四角い入口（ふたは開けて立ててある）
+    for (const sd of [-1, 1]) {
+      const z = sd * DOOR_TAIL.lat, x = DOOR_TAIL.lx;
+      box(x, tf + 0.1, z, 5.4, 0.2, 5.8, '#8a5a34');
+      box(x, tf + 0.24, z, 4.2, 0.08, 4.6, '#141a26');
+      box(x - 1.3, tf + 0.3, z, 0.9, 0.06, 3.4, '#ffcf6a');
+      box(x + 2.75, tf + 1.7, z, 0.3, 3.0, 4.6, '#a06a3c');
+      box(x + 2.6, tf + 1.7, z, 0.06, 0.5, 0.5, '#e0c060'); // ふたの取っ手
+    }
+  }
+  return { id: 'whale', type: 'whale', typeLabel: 'クジラ', name: '島と島をつなぐクジラ', builtDay: WHALE_DAY, note: rooms ? '小箱の笛で呼ばれた。頭は向こうの島、しっぽは元の島の浜にのせている。背中を歩いて行き来できる。中には島民みんなの部屋があって、口の玄関としっぽの勝手口から出入りする' : '小箱の笛で呼ばれた。頭は向こうの島、しっぽは元の島の浜にのせている。背中を歩いて行き来できる', x: G.ax, y: SEA, z: G.az, rot: (Math.atan2(-G.uz, G.ux) * 180) / Math.PI, boxes, spots: [], far: true };
 }
 // 動画用（video-tools/ep3/lib/stage.js の whale は、from・to をこの値にすると同じ場所）
 export const WHALE_ENDS = { head: HEAD, tail: TAIL };

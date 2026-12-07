@@ -11,7 +11,8 @@ import { openWardrobe, showcaseCanvas } from './wardrobe.js';
 import { SHOP_ORDER, itemLabel } from './shop.js';
 import { itemIcon } from './petart.js';
 import { bedsOpen, assignBeds } from './whalebeds.js';
-import { createWhaleView, hammockIcon } from './whaleview.js';
+import { createWhaleView } from './whaleview.js';
+import { drawRoom, drawZ, doorIcon } from './roomview.js';
 
 // 子要素に null / undefined / false が来たら飛ばす。
 const present = (c) => c !== null && c !== undefined && c !== false;
@@ -74,6 +75,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     vote: $('view-vote'),
     detail: $('view-detail'),
     whale: $('view-whale'),
+    room: $('view-room'),
   };
   const tabs = [...document.querySelectorAll('#tabs [data-tab]')];
   const desktop = window.matchMedia('(min-width: 900px)');
@@ -91,10 +93,15 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   let nowLine = null;
   let nowKey = '';
   let voteTimer = null;
-  let bedOrder = []; // 寝床の番号の順に並べた島民の位置（whalebeds.js）
-  let lastBuilding = null; // 最後に開いた建物（クジラの断面図から「もどる」ため）
-  let whaleBack = null; // 断面図を開く前の画面：{ islander: 位置 } か { building }
-  let detailFromWhale = false; // 島民の詳細を、断面図から開いた
+  let bedOrder = []; // 部屋の番号の順に並べた島民の位置（whalebeds.js）
+  let lastBuilding = null; // 最後に開いた建物
+  // クジラの中（断面図・部屋）を行き来したときの「もどる」先。{ kind: 'detail'|'building'|'whale'|'room', i, b }
+  let navStack = [];
+  let pendingNav = null; // 部屋から島民の詳細を開くとき、もどる先として積む
+  let whaleFocus = -1, roomIndex = -1;
+  let live = null; // main.js から：{ presence(i, t), status(i, t), hour() }（島のいまの動き）
+  let roomTimer = null;
+  const inView = (v) => v === 'detail' || v === 'whale' || v === 'room';
 
   hydrateIcons();
 
@@ -113,7 +120,8 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     currentView = name;
     panel.dataset.view = name;
     for (const [k, v] of Object.entries(views)) v.hidden = k !== name;
-    const tabName = name === 'detail' || name === 'whale' ? 'islanders' : name;
+    const tabName = inView(name) ? 'islanders' : name;
+    if (name !== 'room' && roomTimer) { clearInterval(roomTimer); roomTimer = null; }
     for (const t of tabs) {
       const active = open || desktop.matches ? t.dataset.tab === tabName : t.dataset.tab === 'island';
       t.setAttribute('aria-selected', active ? 'true' : 'false');
@@ -125,12 +133,13 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   for (const t of tabs) {
     t.addEventListener('click', () => {
       const name = t.dataset.tab;
+      navStack = [];
       if (name === 'island') {
-        setView(currentView === 'detail' || currentView === 'whale' ? 'islanders' : currentView, { open: false });
+        setView(inView(currentView) ? 'islanders' : currentView, { open: false });
         if (selected >= 0 || selectedDrifter >= 0) closeDetail(true);
         return;
       }
-      if ((currentView === 'detail' || currentView === 'whale') && (selected >= 0 || selectedDrifter >= 0)) {
+      if (inView(currentView) && (selected >= 0 || selectedDrifter >= 0)) {
         selected = -1;
         selectedDrifter = -1;
         onCloseDetail?.();
@@ -505,9 +514,9 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
 
   // ---- 詳細パネル ------------------------------------------------------------
   function detailHeader(titleNode) {
-    // クジラの断面図から来たときは、断面図へもどる（その人の寝床を光らせて）
-    const back = detailFromWhale && selected >= 0
-      ? el('button', { class: 'btn btn-small', type: 'button', text: '‹ クジラの中へ', on: { click: () => { const i = selected; detailFromWhale = false; showWhale(i); } } })
+    // クジラの中（断面図・部屋）から来たときは、そこへもどる
+    const back = navStack.length
+      ? el('button', { class: 'btn btn-small', type: 'button', text: '‹ もどる', on: { click: () => navBack() } })
       : returnView ? el('button', { class: 'btn btn-small', type: 'button', text: '‹ 一覧へ', on: { click: () => closeDetail() } }) : el('span');
     return el('div', { class: 'detail-head' }, [
       back,
@@ -548,48 +557,50 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     ]);
   }
 
-  // クジラの中の寝床（21日目〜）：島民の詳細から、その人の寝床を断面図で見る
+  // ---- クジラの中の部屋（21日目〜） ------------------------------------------------
+  // いま部屋にいるか（お昼寝中・夜は眠っている）。島のいまの動きと同じ（js/adventure.js）
+  const presenceOf = (i, t = now()) => { try { return live?.presence(i, t) || null; } catch { return null; } };
+  const isHome = (i, t = now()) => presenceOf(i, t)?.phase === 'inside';
+  const roomLabel = (p) => `${p.bed}号室`;
+  const whoOf = (p) => (p.anonymous ? p.displayName : `${p.displayName}さん`);
+  function homeLine(i, t = now()) {
+    const a = presenceOf(i, t);
+    if (a && a.phase === 'inside') return a.night ? 'いま部屋で眠っている' : 'いま部屋でお昼寝中';
+    if (a && a.bed && (a.phase === 'down' || a.phase === 'toDoor' || a.phase === 'goMain' || a.phase === 'board' || a.phase === 'crossOut')) return 'いま部屋へ帰るところ';
+    return 'いまは、おでかけ中';
+  }
+  // 島民の詳細：自分の部屋への入口
   function bedBox(p, index) {
     if (!state || !bedsOpen(state.day) || !p.bed) return null;
-    return el('button', { class: 'bed-open', type: 'button', 'aria-label': `クジラの寝床、${p.bed}番。断面図で見る`, on: { click: () => showWhale(index) } }, [
-      el('span', { class: 'bed-open-icon', 'aria-hidden': 'true' }, hammockIcon(p.anonymous ? '#cfc6b0' : p.color)),
-      el('span', { class: 'bed-open-main' }, [el('b', { text: 'クジラの寝床' }), el('span', { text: `${p.bed}番・島民みんなの寝床が並ぶ大広間` })]),
+    return el('button', { class: 'bed-open', type: 'button', 'aria-label': `クジラの部屋、${roomLabel(p)}。部屋のなかを見る`, on: { click: () => showRoom(index) } }, [
+      el('span', { class: 'bed-open-icon', 'aria-hidden': 'true' }, doorIcon(p.anonymous ? '#cfc6b0' : p.color)),
+      el('span', { class: 'bed-open-main' }, [el('b', { text: `クジラの部屋　${roomLabel(p)}` }), el('span', { class: 'bed-home', text: homeLine(index) })]),
       el('span', { class: 'bed-open-go', 'aria-hidden': 'true', text: '›' }),
     ]);
   }
 
-  // クジラの断面図。focus は光らせる島民の位置（-1 なら光らせない）
-  const whaleView = createWhaleView({ onSelect: (i) => onSelectIslander?.(i, { fromList: true }) });
-  function showWhale(focus = -1) {
-    if (!state || !bedsOpen(state.day)) return;
-    if (currentView === 'detail') whaleBack = selected >= 0 ? { islander: selected } : lastBuilding ? { building: lastBuilding } : null;
-    else { whaleBack = null; returnView = isSheetOpen() ? currentView : null; }
-    const n = islanders.length;
-    fill(views.whale, [
-      el('div', { class: 'detail-head' }, [
-        whaleBack ? el('button', { class: 'btn btn-small', type: 'button', text: '‹ もどる', on: { click: () => whaleGoBack() } }) : el('span'),
-        el('span', { class: 'detail-kicker', text: 'クジラの中' }),
-        el('button', { class: 'icon-btn', type: 'button', 'aria-label': '閉じる', on: { click: () => closeWhale() } }, iconCanvas('close')),
-      ]),
-      el('h3', { class: 'whale-title', text: '島民みんなの寝床' }),
-      el('p', { class: 'whale-lead', text: '口から入ると大広間。流れ着いた順に並んでいます。' }),
-      whaleView.info,
-      whaleView.scroller,
-      el('p', { class: 'whale-ends' }, [el('span', { text: '← 口のほう（1番）' }), el('span', { text: `しっぽのほう（${n}番）→` })]),
-      el('p', { class: 'muted whale-hint', text: '自分の寝床は、島民の検索 → 詳細の「クジラの寝床」から。' }),
-    ]);
-    setView('whale');
-    whaleView.render(islanders, bedOrder, focus);
+  // もどる先：いまの画面を積む／取り出す
+  function currentNav() {
+    if (currentView === 'detail') return selected >= 0 ? { kind: 'detail', i: selected } : lastBuilding ? { kind: 'building', b: lastBuilding } : null;
+    if (currentView === 'whale') return { kind: 'whale', i: whaleFocus };
+    if (currentView === 'room') return { kind: 'room', i: roomIndex };
+    return null;
   }
-  function whaleGoBack() {
-    const b = whaleBack;
-    whaleBack = null;
-    if (b && b.islander !== undefined && islanders[b.islander]) return showIslander(b.islander);
-    if (b && b.building) return showBuilding(b.building);
-    closeWhale();
+  function pushNav() {
+    const n = currentNav();
+    if (n) navStack.push(n);
+    if (navStack.length > 30) navStack.shift();
   }
-  function closeWhale() {
-    whaleBack = null;
+  function navBack() {
+    const n = navStack.pop();
+    if (!n) return closeInside();
+    if (n.kind === 'detail') { pendingNav = null; showIslander(n.i, { keepNav: true }); }
+    else if (n.kind === 'building') showBuilding(n.b, { keepNav: true });
+    else if (n.kind === 'whale') showWhale(n.i, { push: false });
+    else if (n.kind === 'room') showRoom(n.i, { push: false });
+  }
+  function closeInside() {
+    navStack = [];
     selected = -1;
     selectedDrifter = -1;
     nowLine = null;
@@ -597,12 +608,98 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     returnView = null;
     onCloseDetail?.();
   }
+  function insideHeader(kicker) {
+    return el('div', { class: 'detail-head' }, [
+      navStack.length ? el('button', { class: 'btn btn-small', type: 'button', text: '‹ もどる', on: { click: () => navBack() } }) : el('span'),
+      el('span', { class: 'detail-kicker', text: kicker }),
+      el('button', { class: 'icon-btn', type: 'button', 'aria-label': '閉じる', on: { click: () => closeInside() } }, iconCanvas('close')),
+    ]);
+  }
 
-  function showIslander(index, { fromList = false } = {}) {
+  // クジラの断面図。focus は光らせる島民の位置（-1 なら光らせない）。部屋をタップすると、その部屋へ
+  const whaleView = createWhaleView({ onSelect: (i) => showRoom(i) });
+  function showWhale(focus = -1, { push = true } = {}) {
+    if (!state || !bedsOpen(state.day)) return;
+    if (!inView(currentView)) { navStack = []; returnView = isSheetOpen() ? currentView : null; }
+    else if (push) pushNav();
+    whaleFocus = focus;
+    const n = islanders.length;
+    fill(views.whale, [
+      insideHeader('クジラの中'),
+      el('h3', { class: 'whale-title', text: '島民みんなの部屋' }),
+      el('p', { class: 'whale-lead', text: '口から入ると、流れ着いた順に部屋が並んでいます。' }),
+      whaleView.info,
+      whaleView.scroller,
+      el('p', { class: 'whale-ends' }, [el('span', { text: '← 口のほう（1号室）' }), el('span', { text: `しっぽのほう（${n}号室）→` })]),
+      el('p', { class: 'muted whale-hint', text: '昼は3割くらいの島民がお昼寝に、夜は8割くらいが眠りに帰ってきます。自分の部屋は、島民の検索 → 詳細の「クジラの部屋」から。' }),
+    ]);
+    setView('whale');
+    whaleView.render(islanders, bedOrder, focus, (i) => isHome(i));
+  }
+
+  // 部屋のなか
+  const roomCanvas = document.createElement('canvas');
+  roomCanvas.className = 'room-canvas';
+  roomCanvas.setAttribute('role', 'img');
+  let roomTick = 0;
+  let roomBase = { key: '', cv: document.createElement('canvas') }; // 部屋の絵（Zzz 以外）。変わったときだけ描きなおす
+  function friendsOf(p) {
+    const byId = new Map(islanders.map((q, i) => [q.id, i]));
+    return (p.relationships || [])
+      .filter((r) => r.type === 'friend' || r.type === 'mutual' || r.type === 'family')
+      .map((r) => ({ r, q: islanders[byId.get(r.id)] }))
+      .filter((x) => x.q && !x.q.anonymous)
+      .sort((a, b) => b.r.affinity - a.r.affinity)
+      .slice(0, 3)
+      .map((x) => x.q);
+  }
+  function paintRoom() {
+    const p = islanders[roomIndex];
+    if (!p) return;
+    const a = presenceOf(roomIndex);
+    const home = a?.phase === 'inside';
+    const hour = live?.hour ? live.hour() : new Date().getHours() + new Date().getMinutes() / 60;
+    const key = `${roomIndex}|${home}|${Math.floor(hour * 6)}|${JSON.stringify(p.items || null)}`;
+    if (key !== roomBase.key) { roomBase.key = key; drawRoom(roomBase.cv, { person: p, home, night: !!a?.night, hour, friends: friendsOf(p), tick: null }); }
+    roomCanvas.width = roomBase.cv.width; roomCanvas.height = roomBase.cv.height;
+    roomCanvas.getContext('2d').drawImage(roomBase.cv, 0, 0);
+    if (home) drawZ(roomCanvas, roomTick, hour);
+    roomCanvas.setAttribute('aria-label', `${roomLabel(p)}、${whoOf(p)}の部屋。${home ? (a.night ? 'ハンモックで眠っています' : 'ハンモックでお昼寝中です') : 'いまは、おでかけ中で、ハンモックは空です'}`);
+    const st = views.room.querySelector('.room-status');
+    if (st) {
+      const text = home ? a.text : (() => { const s0 = live?.status ? live.status(roomIndex, now()) : null; return s0 && s0.text ? `おでかけ中：${s0.text}` : 'いまは、おでかけ中'; })();
+      if (st.textContent !== text) st.textContent = text;
+    }
+  }
+  function showRoom(i, { push = true } = {}) {
+    const p = islanders[i];
+    if (!p || !state || !bedsOpen(state.day) || !p.bed) return;
+    if (!inView(currentView)) { navStack = []; returnView = isSheetOpen() ? currentView : null; }
+    else if (push) pushNav();
+    roomIndex = i;
+    const prev = bedOrder[p.bed - 2], next = bedOrder[p.bed];
+    const nb = (j, label) => (j === undefined ? el('span') : el('button', { class: 'btn btn-small', type: 'button', text: label, on: { click: () => showRoom(j, { push: false }) } }));
+    fill(views.room, [
+      insideHeader('クジラの部屋'),
+      el('h3', { class: 'room-title' }, [el('b', { text: roomLabel(p) }), el('span', { text: `　${whoOf(p)}の部屋` })]),
+      el('div', { class: 'room-frame' }, roomCanvas),
+      el('p', { class: 'room-status', 'aria-live': 'polite' }),
+      el('p', { class: 'muted room-note', text: `${p.since ? `${p.since.slice(5).replace('-', '/')}に流れ着いた。` : ''}部屋はみんな同じ広さ。昼は3割くらい、夜は8割くらいの島民が部屋にいます。` }),
+      el('div', { class: 'room-nav' }, [nb(prev, `‹ ${p.bed - 1}号室`), el('button', { class: 'btn btn-small', type: 'button', text: 'クジラの中を見る', on: { click: () => showWhale(i) } }), nb(next, `${p.bed + 1}号室 ›`)]),
+      el('button', { class: 'btn btn-small room-who', type: 'button', text: `${whoOf(p)}の詳細を見る`, on: { click: () => { pendingNav = { kind: 'room', i }; onSelectIslander?.(i, { fromList: true }); } } }),
+    ]);
+    setView('room');
+    paintRoom();
+    if (roomTimer) clearInterval(roomTimer);
+    roomTimer = setInterval(() => { if (currentView !== 'room') return; roomTick++; paintRoom(); }, 700);
+  }
+
+  function showIslander(index, { fromList = false, keepNav = false } = {}) {
     const p = islanders[index];
     if (!p) return;
-    if (currentView !== 'detail' && currentView !== 'whale') returnView = fromList || isSheetOpen() ? currentView : null;
-    detailFromWhale = currentView === 'whale' || (currentView === 'detail' && detailFromWhale);
+    if (!inView(currentView)) returnView = fromList || isSheetOpen() ? currentView : null;
+    if (pendingNav) { navStack.push(pendingNav); pendingNav = null; }
+    else if (!keepNav) navStack = [];
     selected = index;
     selectedDrifter = -1;
     const root = views.detail;
@@ -669,8 +766,8 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   function showDrifter(index, { fromList = false } = {}) {
     const p = drifters[index];
     if (!p) return;
-    detailFromWhale = false;
-    if (currentView !== 'detail') returnView = fromList || isSheetOpen() ? currentView : null;
+    navStack = [];
+    if (!inView(currentView)) returnView = fromList || isSheetOpen() ? currentView : null;
     selected = -1;
     selectedDrifter = index;
     nowLine = null;
@@ -685,15 +782,15 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
         ]),
       ]),
       el('dl', { class: 'facts' }, [el('div', {}, [el('dt', { text: '漂流開始' }), el('dd', { text: p.since ? p.since.replaceAll('-', '/') : '—' })])]),
-      state && bedsOpen(state.day) ? el('p', { class: 'muted', text: '島に流れ着いたら、クジラの中の大広間に、この人の寝床も用意されます。' }) : null,
+      state && bedsOpen(state.day) ? el('p', { class: 'muted', text: '島に流れ着いたら、クジラの中に、この人の部屋も用意されます。' }) : null,
     ]);
     setView('detail');
   }
 
-  function showBuilding(b) {
-    if (currentView !== 'detail' && currentView !== 'whale') returnView = isSheetOpen() ? currentView : null;
+  function showBuilding(b, { keepNav = false } = {}) {
+    if (!inView(currentView)) returnView = isSheetOpen() ? currentView : null;
+    if (!keepNav) navStack = [];
     lastBuilding = b;
-    detailFromWhale = false;
     selected = -1;
     selectedDrifter = -1;
     nowLine = null;
@@ -710,8 +807,8 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
       b.type === 'cave' ? el('p', { class: 'muted', text: '入口は暗く、奥は見えない。まだ中には入れない。' }) : null,
       b.type === 'whale' && bedsOpen(state.day)
         ? el('button', { class: 'bed-open', type: 'button', on: { click: () => showWhale(-1) } }, [
-            el('span', { class: 'bed-open-icon', 'aria-hidden': 'true' }, hammockIcon('#e8743a')),
-            el('span', { class: 'bed-open-main' }, [el('b', { text: 'クジラの中を見る' }), el('span', { text: `島民みんな（${islanders.length.toLocaleString('ja-JP')}人）の寝床が並ぶ大広間` })]),
+            el('span', { class: 'bed-open-icon', 'aria-hidden': 'true' }, doorIcon('#e8743a')),
+            el('span', { class: 'bed-open-main' }, [el('b', { text: 'クジラの中を見る' }), el('span', { text: `島民みんな（${islanders.length.toLocaleString('ja-JP')}人）の部屋が並んでいる` })]),
             el('span', { class: 'bed-open-go', 'aria-hidden': 'true', text: '›' }),
           ])
         : b.type === 'whale'
@@ -814,7 +911,7 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
   }
 
   function closeDetail(forceClose = false) {
-    detailFromWhale = false;
+    navStack = [];
     selected = -1;
     selectedDrifter = -1;
     nowLine = null;
@@ -867,7 +964,8 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     renderIslandNow();
     renderChronicle();
     renderVote();
-    if (currentView === 'whale') whaleView.refresh(islanders, bedOrder);
+    if (currentView === 'whale') whaleView.refresh(islanders, bedOrder, (i) => isHome(i));
+    if (currentView === 'room') paintRoom();
     $('sample-note').hidden = !(state.sample || islanders.some((p) => p.sample) || drifters.some((p) => p.sample));
     $('updated').textContent = state.updatedAt ? `データ更新：${state.updatedAt.replaceAll('-', '/')}` : '';
     clearInterval(voteTimer);
@@ -882,6 +980,9 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     showDrifter,
     showBuilding,
     showWhale,
+    showRoom,
+    // main.js から：島のいまの動き（部屋にいるか・いまの一言・空の時刻）
+    setLive(fns) { live = fns; },
     enterStageView,
     showNote,
     exitStageView,
@@ -897,6 +998,9 @@ export function createUI({ onSelectIslander, onSelectDrifter, onCloseDetail, onS
     // 詳細の「いま」：タグ（いま・仕事中）、文、このあとの予定。st は sim.status() の結果
     setNow: (st) => {
       if (!nowLine || !st) return;
+      // 「クジラの部屋」の、いま部屋にいるか
+      const bh = views.detail.querySelector('.bed-home');
+      if (bh && selected >= 0) { const t = homeLine(selected); if (bh.textContent !== t) bh.textContent = t; }
       const key = `${st.label}|${st.text}|${st.next}`;
       if (key === nowKey) return;
       nowKey = key;
