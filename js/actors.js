@@ -380,7 +380,8 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
   const groundAt = (x, z) => { const g = groundAt0(x, z); if (!far || day < WHALE_DAY) return g; const w = whaleSurfaceAt(x, z); return w != null && w > g ? w : g; };
   // ステージの出番がある人は、その前後にお出かけしない
   const busyAt = (i, t) => { if (!stageB) return false; const sh = showAt(islanders, day, t); return !!sh && sh.members.includes(i); };
-  const advs = createAdventures({ islanders, day, sim, mainMap, busyAt });
+  const DEPTH_VIEW = 3.4; // 部屋にいる人を選んだとき、カメラが見る高さ（入口の少し上）
+  const advs = createAdventures({ islanders, day, sim, mainMap, busyAt, showMembers: (t) => (stageB ? showAt(islanders, day, t)?.members || [] : []) });
   const qTex = pixelTexture(questionCanvas());
   const stepGeo = new THREE.CircleGeometry(0.42, 8);
   stepGeo.rotateX(-Math.PI / 2);
@@ -846,6 +847,19 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       const onStage = !stagePose && stageB && showCache ? showCache.members.indexOf(a.index) : -1;
       const td = !stagePose && onStage < 0 && a.person.today;
       const adv = !stagePose && !td && onStage < 0 && advs.at(a.index, tMs);
+      if (adv && adv.hidden) {
+        // クジラの中の自分の部屋にいる：島には姿・影・持ち物・ペット・名札を出さない（選んだときのカメラは入口を見る）
+        a.sprite.visible = a.shadow.visible = a.bubble.visible = false;
+        hideItems(a);
+        const ts0 = torchSprites.get(a.index), gs0 = guitarSprites.get(a.index);
+        if (ts0) ts0.visible = false;
+        if (gs0) gs0.visible = false;
+        a.pos.set(adv.x, adv.up + DEPTH_VIEW, adv.z);
+        a.y = null;
+        a.screen.visible = false;
+        a.line = '';
+        continue;
+      }
       const duty = !stagePose && !td && !adv && dutyNow(a.index, tMs);
       let s = (stagePose && stagePose(a.index, tMs)) || (onStage >= 0 ? showPose(a, onStage, tMs) : td ? todayPose(a, td, tMs) : adv ? todayPose(a, adv, tMs) : duty ? dutyPose(duty) : sim.stateAt(a.index, tMs));
       if (bz && s && !beastObj.b.friendly) {
@@ -948,6 +962,11 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
         ts.scale.set(0.55 * k, 1.9 * k * fl, 1);
       }
       if (a.over || a.pet) updateItems(a, s, frame, k, holdTorch || holdGuitar, t, dt, camera, viewport, pxPerUnit);
+      if (adv && adv.sink > 0) {
+        // 部屋の入口の穴へおりている（出てきている）：ペットは先に中へ。影と名札は、体がしずむと消える
+        if (a.pet) { a.pet.sp.visible = a.pet.sh.visible = false; a.pet.screen.visible = false; }
+        if (adv.sink > 0.15) a.shadow.visible = false;
+      }
 
       // セリフ（'line'）は DOM の吹き出しで、名前ラベルの上に出す。それ以外はアイコンのスプライト。
       const quiet = featured && featured.size && !featured.has(a.index); // 鑑賞中は客席の吹き出しを消す
@@ -966,7 +985,7 @@ export function createActors({ scene, islanders, sim, labelLayer, drifters = [],
       // 画面座標（タップ判定とラベル用）
       v.set(s.x, a.y + SPRITE_H * k * 0.5, s.z).project(camera);
       const onScreen = v.z > -1 && v.z < 1 && Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.15;
-      a.screen.visible = onScreen;
+      a.screen.visible = onScreen && !(adv && adv.sink > 0.55);
       a.screen.x = (v.x * 0.5 + 0.5) * viewport.w;
       a.screen.y = (-v.y * 0.5 + 0.5) * viewport.h;
       a.screen.r = Math.max(20, SPRITE_H * k * pxPerUnit * 0.6);

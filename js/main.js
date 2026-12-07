@@ -2,6 +2,7 @@
 
 import { createSound } from './sound.js';
 import { whaleBuilding, WHALE_DAY, underWhale } from './whale.js';
+import { bedsOpen } from './whalebeds.js';
 import { reveal } from './secrets.js';
 import { openCave } from './cave.js';
 import { loadData } from './data.js';
@@ -284,7 +285,7 @@ async function buildIsland({ state, islanders, drifters = [] }) {
       const y = src.afloat ? 0 : Math.max(1, far.heightAt(src.x, src.z));
       world.addBuildingMesh({ id: src.id, type: src.type, typeLabel: def.label, name: src.name || def.label, builtDay: src.builtDay, note: src.note || '', x: src.x, y, z: src.z, rot: src.rot, boxes: def.boxes, spots: [], far: true });
     }
-    if (state.day >= WHALE_DAY) world.addBuildingMesh(whaleBuilding()); // 20日目〜：島と島をつなぐクジラ
+    if (state.day >= WHALE_DAY) world.addBuildingMesh(whaleBuilding({ rooms: bedsOpen(state.day) })); // 20日目〜：島と島をつなぐクジラ（21日目〜：中に島民みんなの部屋）
     // 島民が立たない所（建物のまわり）：お出かけ（adventure.js）が使う
     return farBuildings.map((src) => { const make = BUILDING_TYPES[src.type]; if (!make) return null; const def = make(src); const r = def.boxes.reduce((m, b) => Math.max(m, Math.hypot(Math.abs(b.p[0]) + b.s[0] / 2, Math.abs(b.p[2]) + b.s[2] / 2)), 0); return { x: src.x, z: src.z, r: r + 0.8 }; }).filter(Boolean);
   }
@@ -498,6 +499,27 @@ async function buildIsland({ state, islanders, drifters = [] }) {
   applySky();
   setInterval(applySky, 60000);
 
+  // 島民のいまの一言（詳細の「いま」・クジラの部屋の「おでかけ中」）
+  const stName = built.list.find((b) => b.type === 'stage')?.name || 'ステージ';
+  const hmS = (ms) => { const d = new Date(ms + 9 * 3600000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
+  function statusOf(i, t) {
+    const lost = islanders[i]?.missing;
+    const td = islanders[i]?.today;
+    const adv = actors.adventureOf(i, t);
+    const sh = actors.showNow();
+    const onStage = !lost && sh && sh.members.includes(i) && sh.start <= t && t < sh.end ? sh : null;
+    if (onStage) return { label: 'ステージ', text: onStage.lead === i ? `${stName}で${onStage.label}を披露している` : `${stName}で、${islanders[onStage.lead].displayName}さんと一緒に${onStage.label}に出ている`, next: `${hmS(onStage.end)}まで（15分ごとに交代）` };
+    if (lost) return { label: '行方不明', text: lost.text, next: '', missing: true };
+    if (td) return { label: 'きょうの行動', text: td.text, next: '次の動画まで続けています' };
+    if (adv) return { label: adv.phase === 'inside' ? (adv.night ? '部屋で眠っている' : '部屋でお昼寝') : 'いま', text: adv.text, next: adv.phase === 'inside' ? '起きたら、また島へ' : '気が向いたら、またどこかへ' };
+    return sim.status(i, t);
+  }
+  ui.setLive({
+    presence: (i, t) => actors.adventureOf(i, t),
+    status: (i, t) => statusOf(i, t),
+    hour: () => { const d = new Date(clock.now()); return Number.isFinite(fixedHour) && fixedHour !== null ? fixedHour : d.getHours() + d.getMinutes() / 60; },
+  });
+
   const v = new THREE.Vector3();
   let last = performance.now();
   let lastNow = 0;
@@ -528,14 +550,7 @@ async function buildIsland({ state, islanders, drifters = [] }) {
 
     if (selected >= 0 && nowPerf - lastNow > 500) {
       lastNow = nowPerf;
-      const lost = islanders[selected]?.missing;
-      const td = islanders[selected]?.today;
-      const adv = actors.adventureOf(selected, t);
-      const sh = actors.showNow();
-      const onStage = !lost && sh && sh.members.includes(selected) && sh.start <= t && t < sh.end ? sh : null;
-      const stName = built.list.find((b) => b.type === 'stage')?.name || 'ステージ';
-      const hmS = (ms) => { const d = new Date(ms + 9 * 3600000); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
-      ui.setNow(onStage ? { label: 'ステージ', text: onStage.lead === selected ? `${stName}で${onStage.label}を披露している` : `${stName}で、${islanders[onStage.lead].displayName}さんと一緒に${onStage.label}に出ている`, next: `${hmS(onStage.end)}まで（15分ごとに交代）` } : lost ? { label: '行方不明', text: lost.text, next: '', missing: true } : td ? { label: 'きょうの行動', text: td.text, next: '次の動画まで続けています' } : adv ? { label: 'いま', text: adv.text, next: '気が向いたら、またどこかへ' } : sim.status(selected, t));
+      ui.setNow(statusOf(selected, t));
     }
 
     world.render();
