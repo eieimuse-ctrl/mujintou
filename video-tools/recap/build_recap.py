@@ -1,4 +1,4 @@
-"""おさらい動画（総集編）：これまでの動画から名場面をつなぎ、上に告知（ストーリーでシェア → クジラの操縦士を決める）。
+"""おさらい動画（総集編）：これまでの動画から名場面をつなぎ、上に「総集編！宣伝してね！クジラの操縦士を決めるよ！」。
 使い方: python3 video-tools/recap/build_recap.py  → video-tools/out/recap.mp4
 """
 import os, subprocess
@@ -9,9 +9,8 @@ OUT = os.path.join(HERE, '..', 'out'); B = os.path.join(HERE, '..', 'build', 're
 FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc'
 BGM = os.path.join(HERE, '..', 'assets', 'bgm.mp3')
 W, H, FPS = 1080, 1920, 24
-IW, IH, IX, IY = 648, 1152, 216, 470            # 中の動画（はめこみ）
+IW, IH, IX, IY = 648, 1152, 216, 580            # 中の動画（はめこみ）
 SEG = 2.6
-DEADLINE = '締め切り 12月10日のお昼12時・発表はその日の動画で'
 # (回, はじまり秒, 長さ, ラベル)
 CLIPS = [
     (21, 0.0, 3.0, None),                        # はじまり（冒頭の絵）
@@ -38,9 +37,9 @@ def text(d, xy, s, size, fill=(255, 255, 255), stroke=(35, 29, 54), sw=8):
 
 def overlay(label, path):
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    text(d, (W / 2, 120), 'おさらい動画！', 104, fill=(255, 214, 74))
-    text(d, (W / 2, 268), 'この動画をストーリーでシェアして', 58)
-    text(d, (W / 2, 350), 'クジラの操縦士を決める！', 66, fill=(255, 214, 74))
+    text(d, (W / 2, 130), '総集編！', 120, fill=(255, 214, 74))
+    text(d, (W / 2, 300), '宣伝してね！', 76)
+    text(d, (W / 2, 410), 'クジラの操縦士を決めるよ！', 76, fill=(255, 214, 74))
     # はめこみの枠
     d.rounded_rectangle((IX - 8, IY - 8, IX + IW + 8, IY + IH + 8), radius=28, outline=(35, 29, 54), width=10)
     if label:
@@ -48,9 +47,7 @@ def overlay(label, path):
         x0, y0 = W / 2 - w / 2 - 28, IY + IH - 120
         d.rounded_rectangle((x0, y0, x0 + w + 56, y0 + 78), radius=39, fill=(35, 29, 54, 230))
         d.text((x0 + 28, y0 + 8), label, font=f, fill=(255, 255, 255))
-    text(d, (W / 2, IY + IH + 40), 'シェアするときは @eiei_mus をメンション', 44, sw=6)
-    text(d, (W / 2, IY + IH + 108), 'メンションしてくれた人から、くじで1人', 44, fill=(255, 214, 74), sw=6)
-    text(d, (W / 2, IY + IH + 178), DEADLINE, 40, sw=6)
+
     im.save(path)
 
 def run(cmd): subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
