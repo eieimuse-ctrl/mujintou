@@ -11,6 +11,7 @@ BGM = os.path.join(HERE, '..', 'assets', 'bgm.mp3')
 W, H, FPS = 1080, 1920, 24
 IW, IH, IX, IY = 648, 1152, 216, 470            # 中の動画（はめこみ）
 SEG = 2.6
+DEADLINE = '締め切り 12月10日のお昼12時・発表はその日の動画で'
 # (回, はじまり秒, 長さ, ラベル)
 CLIPS = [
     (21, 0.0, 3.0, None),                        # はじまり（冒頭の絵）
@@ -49,6 +50,7 @@ def overlay(label, path):
         d.text((x0 + 28, y0 + 8), label, font=f, fill=(255, 255, 255))
     text(d, (W / 2, IY + IH + 40), 'シェアするときは @eiei_mus をメンション', 44, sw=6)
     text(d, (W / 2, IY + IH + 108), 'メンションしてくれた人から、くじで1人', 44, fill=(255, 214, 74), sw=6)
+    text(d, (W / 2, IY + IH + 178), DEADLINE, 40, sw=6)
     im.save(path)
 
 def run(cmd): subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
